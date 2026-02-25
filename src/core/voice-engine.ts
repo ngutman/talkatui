@@ -4,8 +4,8 @@ export interface VoiceEngineConfig {
   voiceId?: string;
 }
 
-// Default to a deep, energetic sports announcer voice
-const DEFAULT_VOICE_ID = 'pNInz6obpgDQGcFmaJgB';  // "Adam" - deep and confident
+// Default to an energetic, hyped sports announcer voice
+const DEFAULT_VOICE_ID = 'IKne3meq5aSn9XLyUdCD';  // "Charlie" - deep, confident, energetic, hyped
 
 /**
  * Speaks commentary text aloud using ElevenLabs TTS.
