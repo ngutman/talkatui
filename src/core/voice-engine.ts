@@ -4,7 +4,8 @@ export interface VoiceEngineConfig {
   voiceId?: string;
 }
 
-// Default to an explosive, passionate announcer voice
+// Default to an explosive, passionate announcer voice (requires paid ElevenLabs plan)
+// Free-tier alternative: IKne3meq5aSn9XLyUdCD ("Charlie" - hyped, energetic)
 const DEFAULT_VOICE_ID = 'LG95yZDEHg6fCZdQjLqj';  // "Phil" - explosive, passionate announcer
 
 /**
@@ -18,6 +19,7 @@ export class VoiceEngine {
   private speaking = false;
   private queue: string[] = [];
   private maxQueueSize = 3;
+  private _lastError: string | null = null;
 
   constructor(config?: VoiceEngineConfig) {
     this.voiceId = config?.voiceId ?? DEFAULT_VOICE_ID;
@@ -46,6 +48,10 @@ export class VoiceEngine {
 
   get isAvailable(): boolean {
     return this.client !== null;
+  }
+
+  get lastError(): string | null {
+    return this._lastError;
   }
 
   enable(): void {
@@ -99,16 +105,22 @@ export class VoiceEngine {
       this.speaking = true;
 
       try {
+        this._lastError = null;
         const audio = await this.client.textToSpeech.convert(this.voiceId, {
           text,
           modelId: 'eleven_turbo_v2_5',
         });
 
-        // Play the audio using the built-in play helper
         const { play } = await import('@elevenlabs/elevenlabs-js');
         await play(audio);
-      } catch {
-        // Silently skip failed TTS - don't crash the app for voice issues
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('paid_plan_required') || msg.includes('payment_required')) {
+          this._lastError = 'Voice requires paid ElevenLabs plan';
+          this.disable();
+        } else {
+          this._lastError = `TTS error: ${msg.slice(0, 100)}`;
+        }
       } finally {
         this.speaking = false;
       }
