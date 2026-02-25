@@ -4,8 +4,7 @@ import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
 import { SessionList } from './components/sessions/SessionList.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
-import { COLORS } from './config/defaults.js';
-import type { TrackedSession } from './types/session.js';
+import { useSessions } from './hooks/use-sessions.js';
 import type { CommentaryLine } from './types/commentary.js';
 import type { ScopeFilter } from './types/session.js';
 
@@ -16,14 +15,13 @@ export interface AppProps {
   scopeFilter: ScopeFilter;
 }
 
-export function App({ provider, model, voice }: AppProps) {
+export function App({ provider, model, voice, scopeFilter }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   const columns = stdout?.columns ?? 80;
   const useCompact = columns < 80;
 
-  const [sessions] = useState<TrackedSession[]>([]);
-  const [selectedId] = useState<string | null>(null);
+  const { sessions, selectedId, selectNext, selectPrev } = useSessions(scopeFilter);
   const [commentaryLines] = useState<CommentaryLine[]>([]);
   const [paused, setPaused] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(voice);
@@ -40,8 +38,12 @@ export function App({ provider, model, voice }: AppProps) {
     if (input === 'v') {
       setVoiceEnabled((prev) => !prev);
     }
-    // tab, m, arrows will be wired up in later phases
-    void key;
+    if (key.upArrow) {
+      selectPrev();
+    }
+    if (key.downArrow) {
+      selectNext();
+    }
   });
 
   return (
