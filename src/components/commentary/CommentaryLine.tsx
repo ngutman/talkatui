@@ -19,12 +19,6 @@ const TONE_COLORS: Record<string, string> = {
 export function CommentaryLineView({ line }: CommentaryLineProps) {
   const toneColor = TONE_COLORS[line.tone] ?? COLORS.textPrimary;
 
-  // Cap commentary text to avoid excessive wrapping
-  const maxLen = 200;
-  const displayText = line.text.length > maxLen
-    ? line.text.slice(0, maxLen) + '...'
-    : line.text;
-
   return (
     <Box flexDirection="column">
       <Box gap={1}>
@@ -32,8 +26,8 @@ export function CommentaryLineView({ line }: CommentaryLineProps) {
         <Text color={COLORS.header2} bold>{line.projectName}</Text>
       </Box>
       <Box marginLeft={1}>
-        <Text color={toneColor} bold={line.tone === 'panic'} wrap="truncate">
-          {displayText}
+        <Text color={toneColor} bold={line.tone === 'panic'} wrap="wrap">
+          {line.text}
         </Text>
       </Box>
     </Box>
