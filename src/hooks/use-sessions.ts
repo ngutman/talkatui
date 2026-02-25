@@ -9,6 +9,7 @@ interface UseSessionsResult {
   selectSession: (id: string) => void;
   selectNext: () => void;
   selectPrev: () => void;
+  setSessionActivity: (sessionId: string, activity: string) => void;
   jsonlPaths: Map<string, string>;
 }
 
@@ -19,7 +20,18 @@ export function useSessions(scopeFilter: ScopeFilter): UseSessionsResult {
 
   const refresh = useCallback(() => {
     const result = scanAllSessions(scopeFilter);
-    setSessions(result.sessions);
+    setSessions((prev) => {
+      const prevById = new Map(prev.map((s) => [s.id, s]));
+      return result.sessions.map((s) => {
+        const previous = prevById.get(s.id);
+        if (!previous) return s;
+        return {
+          ...s,
+          currentActivity: previous.currentActivity,
+          eventCount: previous.eventCount,
+        };
+      });
+    });
     jsonlPathsRef.current = result.jsonlPaths;
 
     // Auto-select first session if nothing selected or selection disappeared
@@ -61,12 +73,28 @@ export function useSessions(scopeFilter: ScopeFilter): UseSessionsResult {
     });
   }, []);
 
+  const setSessionActivity = useCallback((sessionId: string, activity: string) => {
+    setSessions((current) =>
+      current.map((s) => {
+        if (s.id !== sessionId) return s;
+        return {
+          ...s,
+          currentActivity: activity,
+          eventCount: s.eventCount + 1,
+          status: 'active',
+          lastEventTime: new Date(),
+        };
+      })
+    );
+  }, []);
+
   return {
     sessions,
     selectedId,
     selectSession: setSelectedId,
     selectNext,
     selectPrev,
+    setSessionActivity,
     jsonlPaths: jsonlPathsRef.current,
   };
 }

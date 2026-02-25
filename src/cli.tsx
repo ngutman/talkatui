@@ -68,6 +68,11 @@ if (cli.flags.source === 'claude' || cli.flags.source === 'codex') {
   scopeFilter.source = cli.flags.source as SessionSource;
 }
 
+const batchSeconds = Number.isFinite(cli.flags.batch) && cli.flags.batch > 0
+  ? cli.flags.batch
+  : 10;
+const batchIntervalMs = Math.round(batchSeconds * 1000);
+
 render(
   <App
     provider={cli.flags.provider}
@@ -75,5 +80,6 @@ render(
     voice={cli.flags.voice}
     voiceId={cli.flags.voiceId}
     scopeFilter={scopeFilter}
+    batchIntervalMs={batchIntervalMs}
   />
 );

@@ -10,15 +10,6 @@ interface FooterProps {
   paused: boolean;
 }
 
-function KeyHint({ keyName, label }: { keyName: string; label: string }) {
-  return (
-    <Text>
-      <Text color={COLORS.header2} bold>[{keyName}]</Text>
-      <Text color={COLORS.textDim}> {label}  </Text>
-    </Text>
-  );
-}
-
 export function Footer({ provider, model, voiceEnabled, voiceAvailable, paused }: FooterProps) {
   const modelShort = model.replace(/^claude-/, '').replace(/^gpt-/, '');
   const voiceLabel = !voiceAvailable
@@ -27,14 +18,20 @@ export function Footer({ provider, model, voiceEnabled, voiceAvailable, paused }
       ? 'Voice: ON'
       : 'Voice: OFF';
 
+  const statusLine = [
+    '[q] Quit',
+    '[tab/↓] Next',
+    '[↑] Prev',
+    `[v] ${voiceLabel}`,
+    `[p] ${paused ? 'Resume' : 'Pause'}`,
+    `Model: ${provider}/${modelShort}`,
+  ].join('  ');
+
   return (
-    <Box gap={1} flexWrap="wrap">
-      <KeyHint keyName="q" label="Quit" />
-      <KeyHint keyName="tab" label="Next" />
-      <Text color={COLORS.textDim}>Model: {provider}/{modelShort}  </Text>
-      <KeyHint keyName="v" label={voiceLabel} />
-      <KeyHint keyName="p" label={paused ? 'Resume' : 'Pause'} />
-      <KeyHint keyName="↑↓" label="Scroll" />
+    <Box>
+      <Text color={COLORS.textDim} wrap="truncate-end">
+        {statusLine}
+      </Text>
     </Box>
   );
 }

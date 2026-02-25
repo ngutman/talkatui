@@ -16,16 +16,19 @@ export interface AppProps {
   voice: boolean;
   voiceId?: string;
   scopeFilter: ScopeFilter;
+  batchIntervalMs: number;
 }
 
-export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) {
+export function App({ provider, model, voice, voiceId, scopeFilter, batchIntervalMs }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
-  const columns = stdout?.columns ?? 80;
-  const rows = stdout?.rows ?? 24;
+  // Keep one row/column as a safety margin to avoid terminal auto-wrap
+  // drift, which can cause frame growth artifacts during frequent rerenders.
+  const columns = Math.max((stdout?.columns ?? 80) - 1, 40);
+  const rows = Math.max((stdout?.rows ?? 24) - 1, 12);
   const useCompact = columns < 80;
 
-  const { sessions, selectedId, selectNext, selectPrev, jsonlPaths } = useSessions(scopeFilter);
+  const { sessions, selectedId, selectNext, selectPrev, setSessionActivity, jsonlPaths } = useSessions(scopeFilter);
   const [paused, setPaused] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
@@ -58,6 +61,8 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
     provider: currentProvider,
     model: currentModel,
     paused,
+    onSessionActivity: setSessionActivity,
+    batchIntervalMs,
   });
 
   // Speak new commentary lines
@@ -100,13 +105,13 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
   // scrolls past the viewport (which causes the "growing" artifact).
   const headerRows = useCompact ? 3 : 7;
   const tickerRows = 3;
-  const footerRows = 2;
+  const footerRows = 1;
   const chromeRows = headerRows + tickerRows + footerRows;
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
 
   return (
-    <Box flexDirection="column" height={rows}>
+    <Box flexDirection="column" width={columns} height={rows}>
       {useCompact ? <CompactHeader /> : <Header />}
 
       <Box flexDirection="row" height={contentRows}>

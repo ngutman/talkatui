@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CLAUDE_DIR, TIMING } from '../config/defaults.js';
 import { extractProjectName } from '../utils/project-name.js';
+import { scanJsonlPrefix } from './jsonl-prefix-reader.js';
 import type { TrackedSession, ClaudeContextState } from '../types/session.js';
 
 interface DiscoveredClaudeSession {
@@ -127,18 +128,9 @@ interface SessionMetadata {
 }
 
 function readSessionMetadata(jsonlPath: string): SessionMetadata {
-  // Read just the first few KB to extract metadata from early messages
-  const fd = fs.openSync(jsonlPath, 'r');
-  const buffer = Buffer.alloc(4096);
-  const bytesRead = fs.readSync(fd, buffer, 0, 4096, 0);
-  fs.closeSync(fd);
-
-  const chunk = buffer.subarray(0, bytesRead).toString('utf-8');
-  const lines = chunk.split('\n').filter(Boolean);
-
   const meta: SessionMetadata = {};
 
-  for (const line of lines) {
+  scanJsonlPrefix(jsonlPath, (line) => {
     try {
       const parsed = JSON.parse(line);
       if (parsed.cwd && !meta.cwd) meta.cwd = parsed.cwd;
@@ -149,12 +141,13 @@ function readSessionMetadata(jsonlPath: string): SessionMetadata {
 
       // If we have everything, stop reading
       if (meta.cwd && meta.gitBranch && meta.slug && meta.model && meta.version) {
-        break;
+        return true;
       }
     } catch {
       // Skip malformed lines
     }
-  }
+    return false;
+  }, { maxBytes: 512 * 1024, maxLines: 300 });
 
   return meta;
 }

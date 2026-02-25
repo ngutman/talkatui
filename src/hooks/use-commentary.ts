@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { SessionTailer } from '../core/session-tailer.js';
 import { classifyLine, activityFromEvent } from '../core/event-classifier.js';
 import { EventBatcher } from '../core/event-batcher.js';
@@ -13,13 +13,13 @@ interface UseCommentaryProps {
   provider: string;
   model: string;
   paused: boolean;
+  onSessionActivity: (sessionId: string, activity: string) => void;
   batchIntervalMs?: number;
 }
 
 interface UseCommentaryResult {
   lines: CommentaryLine[];
   isGenerating: boolean;
-  onSessionActivity: (sessionId: string, activity: string) => void;
 }
 
 export function useCommentary({
@@ -28,6 +28,7 @@ export function useCommentary({
   provider,
   model,
   paused,
+  onSessionActivity,
   batchIntervalMs,
 }: UseCommentaryProps): UseCommentaryResult {
   const [lines, setLines] = useState<CommentaryLine[]>([]);
@@ -37,7 +38,6 @@ export function useCommentary({
   const batcherRef = useRef<EventBatcher | null>(null);
   const engineRef = useRef<CommentaryEngine | null>(null);
   const sessionSourceMapRef = useRef<Map<string, SessionSource>>(new Map());
-  const activityCallbackRef = useRef<((sessionId: string, activity: string) => void) | null>(null);
   // Use a ref for sessions so the batcher callback always sees the latest value
   const sessionsRef = useRef<TrackedSession[]>(sessions);
   sessionsRef.current = sessions;
@@ -65,7 +65,7 @@ export function useCommentary({
       // Update current activity
       const activity = activityFromEvent(event);
       if (activity) {
-        activityCallbackRef.current?.(sessionId, activity);
+        onSessionActivity(sessionId, activity);
       }
 
       if (!paused) {
@@ -116,7 +116,7 @@ export function useCommentary({
       tailerRef.current = null;
       batcherRef.current = null;
     };
-  }, [paused, batchIntervalMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paused, batchIntervalMs, onSessionActivity]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync tailer with active sessions
   useEffect(() => {
@@ -150,13 +150,5 @@ export function useCommentary({
     }
   }, [sessions, jsonlPaths]);
 
-  const onSessionActivity = useCallback((sessionId: string, activity: string) => {
-    void sessionId;
-    void activity;
-  }, []);
-
-  // Store callback for tailer to call
-  activityCallbackRef.current = onSessionActivity;
-
-  return { lines, isGenerating, onSessionActivity };
+  return { lines, isGenerating };
 }

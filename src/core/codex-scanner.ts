@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CODEX_DIR, TIMING } from '../config/defaults.js';
 import { extractProjectNameFromCwd } from '../utils/project-name.js';
+import { scanJsonlPrefix } from './jsonl-prefix-reader.js';
 import type { TrackedSession } from '../types/session.js';
 
 interface DiscoveredCodexSession {
@@ -96,17 +97,9 @@ interface CodexSessionMeta {
 }
 
 function readCodexSessionMeta(jsonlPath: string): CodexSessionMeta {
-  const fd = fs.openSync(jsonlPath, 'r');
-  const buffer = Buffer.alloc(4096);
-  const bytesRead = fs.readSync(fd, buffer, 0, 4096, 0);
-  fs.closeSync(fd);
-
-  const chunk = buffer.subarray(0, bytesRead).toString('utf-8');
-  const lines = chunk.split('\n').filter(Boolean);
-
   const meta: CodexSessionMeta = {};
 
-  for (const line of lines) {
+  scanJsonlPrefix(jsonlPath, (line) => {
     try {
       const parsed = JSON.parse(line);
 
@@ -123,11 +116,12 @@ function readCodexSessionMeta(jsonlPath: string): CodexSessionMeta {
         meta.model = parsed.payload.model;
       }
 
-      if (meta.id && meta.cwd && meta.model && meta.gitBranch) break;
+      if (meta.id && meta.cwd && meta.model && meta.gitBranch) return true;
     } catch {
       // Skip malformed lines
     }
-  }
+    return false;
+  }, { maxBytes: 512 * 1024, maxLines: 400 });
 
   return meta;
 }
