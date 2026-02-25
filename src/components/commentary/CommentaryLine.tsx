@@ -3,11 +3,9 @@ import { Box, Text } from 'ink';
 import { COLORS } from '../../config/defaults.js';
 import { formatTime } from '../../utils/time-ago.js';
 import type { CommentaryLine as CommentaryLineType } from '../../types/commentary.js';
-import type { SessionSource } from '../../types/session.js';
 
 interface CommentaryLineProps {
   line: CommentaryLineType;
-  source?: SessionSource;
 }
 
 const TONE_COLORS: Record<string, string> = {
@@ -18,21 +16,24 @@ const TONE_COLORS: Record<string, string> = {
   panic: COLORS.tonePanic,
 };
 
-export function CommentaryLineView({ line, source }: CommentaryLineProps) {
+export function CommentaryLineView({ line }: CommentaryLineProps) {
   const toneColor = TONE_COLORS[line.tone] ?? COLORS.textPrimary;
-  const badgeColor = source === 'codex' ? COLORS.badgeCodex : COLORS.badgeClaude;
-  const badgeLabel = source === 'codex' ? 'CX' : 'CC';
+
+  // Cap commentary text to avoid excessive wrapping
+  const maxLen = 200;
+  const displayText = line.text.length > maxLen
+    ? line.text.slice(0, maxLen) + '...'
+    : line.text;
 
   return (
-    <Box flexDirection="column" marginBottom={1}>
+    <Box flexDirection="column">
       <Box gap={1}>
         <Text color={COLORS.textDim}>[{formatTime(line.timestamp)}]</Text>
-        <Text color={badgeColor} bold>[{badgeLabel}]</Text>
         <Text color={COLORS.header2} bold>{line.projectName}</Text>
       </Box>
-      <Box marginLeft={2}>
-        <Text color={toneColor} bold={line.tone === 'panic'}>
-          {line.text}
+      <Box marginLeft={1}>
+        <Text color={toneColor} bold={line.tone === 'panic'} wrap="truncate">
+          {displayText}
         </Text>
       </Box>
     </Box>

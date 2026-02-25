@@ -10,36 +10,39 @@ interface CommentaryFeedProps {
   lines: CommentaryLine[];
   isGenerating: boolean;
   paused: boolean;
+  maxVisible?: number;
 }
 
-export function CommentaryFeed({ lines, isGenerating, paused }: CommentaryFeedProps) {
+export function CommentaryFeed({ lines, isGenerating, paused, maxVisible = 8 }: CommentaryFeedProps) {
+  const visibleLines = lines.slice(-maxVisible);
+
   return (
     <RetroBox title="LIVE COMMENTARY" titleColor={COLORS.header1}>
-      <Box>
+      <Box gap={1}>
         <LiveIndicator />
         {paused && (
-          <Text color={COLORS.toneHype} bold> PAUSED</Text>
+          <Text color={COLORS.toneHype} bold>PAUSED</Text>
         )}
       </Box>
-      <Box flexDirection="column" marginTop={1}>
-        {lines.length === 0 ? (
-          <Box flexDirection="column" paddingY={1}>
-            <Text color={COLORS.textDim}>
-              Waiting for action...
-            </Text>
-            <Text color={COLORS.textDim}>
-              The commentator is warming up!
-            </Text>
-          </Box>
-        ) : (
-          lines.slice(-15).map((line) => (
+      {lines.length === 0 ? (
+        <Box flexDirection="column" paddingY={1}>
+          <Text color={COLORS.textDim}>
+            Waiting for action...
+          </Text>
+          <Text color={COLORS.textDim}>
+            The commentator is warming up!
+          </Text>
+        </Box>
+      ) : (
+        <Box flexDirection="column">
+          {visibleLines.map((line) => (
             <CommentaryLineView key={line.id} line={line} />
-          ))
-        )}
-        {isGenerating && (
-          <Text color={COLORS.header2}>{'\u258B'}</Text>
-        )}
-      </Box>
+          ))}
+        </Box>
+      )}
+      {isGenerating && (
+        <Text color={COLORS.header2}>{'\u258B'}</Text>
+      )}
     </RetroBox>
   );
 }

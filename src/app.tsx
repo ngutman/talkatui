@@ -23,6 +23,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
   const { exit } = useApp();
   const { stdout } = useStdout();
   const columns = stdout?.columns ?? 80;
+  const rows = stdout?.rows ?? 24;
   const useCompact = columns < 80;
 
   const { sessions, selectedId, selectNext, selectPrev, jsonlPaths } = useSessions(scopeFilter);
@@ -93,22 +94,28 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
     }
   });
 
+  // Calculate how many commentary lines to show based on terminal height
+  // Header ~7, ticker ~3, footer ~1, padding ~2 = ~13 lines of chrome
+  const availableRows = Math.max(rows - 13, 6);
+  const maxCommentaryVisible = Math.max(Math.floor(availableRows / 3), 3);
+
   return (
-    <Box flexDirection="column" width={columns}>
+    <Box flexDirection="column">
       {useCompact ? <CompactHeader /> : <Header />}
 
-      <Box flexDirection="row" height={20}>
-        <Box width="40%">
+      <Box flexDirection="row">
+        <Box width="35%" flexDirection="column">
           <SessionList
             sessions={sessions}
             selectedId={selectedId}
           />
         </Box>
-        <Box width="60%">
+        <Box width="65%" flexDirection="column">
           <CommentaryFeed
             lines={commentaryLines}
             isGenerating={isGenerating}
             paused={paused}
+            maxVisible={maxCommentaryVisible}
           />
         </Box>
       </Box>
@@ -123,7 +130,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
       />
 
       {sessions.length === 0 && commentaryLines.length === 0 && (
-        <Box marginTop={1} justifyContent="center">
+        <Box justifyContent="center">
           <Text color={COLORS.textDim}>
             Start a Claude Code or Codex session and the commentator will go live!
           </Text>

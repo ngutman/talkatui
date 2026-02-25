@@ -38,6 +38,9 @@ export function useCommentary({
   const engineRef = useRef<CommentaryEngine | null>(null);
   const sessionSourceMapRef = useRef<Map<string, SessionSource>>(new Map());
   const activityCallbackRef = useRef<((sessionId: string, activity: string) => void) | null>(null);
+  // Use a ref for sessions so the batcher callback always sees the latest value
+  const sessionsRef = useRef<TrackedSession[]>(sessions);
+  sessionsRef.current = sessions;
 
   // Initialize engine
   useEffect(() => {
@@ -75,7 +78,9 @@ export function useCommentary({
       const engine = engineRef.current;
       if (!engine) return;
 
-      const session = sessions.find((s) => s.id === batch.sessionId);
+      // Use ref to get latest sessions (not stale closure)
+      const currentSessions = sessionsRef.current;
+      const session = currentSessions.find((s) => s.id === batch.sessionId);
       const projectName = session?.projectName ?? 'unknown';
 
       setIsGenerating(true);
