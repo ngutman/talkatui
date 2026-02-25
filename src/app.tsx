@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, useApp, useInput, useStdout } from 'ink';
+import { Box, Text, useApp, useInput, useStdout } from 'ink';
 import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
 import { SessionList } from './components/sessions/SessionList.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
+import { Ticker } from './components/shared/Ticker.js';
 import { useSessions } from './hooks/use-sessions.js';
 import { useCommentary } from './hooks/use-commentary.js';
 import { VoiceEngine } from './core/voice-engine.js';
+import { COLORS } from './config/defaults.js';
 import type { ScopeFilter } from './types/session.js';
 
 export interface AppProps {
@@ -111,12 +113,22 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
         </Box>
       </Box>
 
+      <Ticker sessions={sessions} />
+
       <Footer
         provider={currentProvider}
         model={currentModel}
         voiceEnabled={voiceEnabled}
         paused={paused}
       />
+
+      {sessions.length === 0 && commentaryLines.length === 0 && (
+        <Box marginTop={1} justifyContent="center">
+          <Text color={COLORS.textDim}>
+            Start a Claude Code or Codex session and the commentator will go live!
+          </Text>
+        </Box>
+      )}
     </Box>
   );
 }
