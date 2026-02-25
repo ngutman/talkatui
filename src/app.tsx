@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Box, useApp, useInput, useStdout } from 'ink';
 import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
@@ -6,16 +6,18 @@ import { SessionList } from './components/sessions/SessionList.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
 import { useSessions } from './hooks/use-sessions.js';
 import { useCommentary } from './hooks/use-commentary.js';
+import { VoiceEngine } from './core/voice-engine.js';
 import type { ScopeFilter } from './types/session.js';
 
 export interface AppProps {
   provider: string;
   model: string;
   voice: boolean;
+  voiceId?: string;
   scopeFilter: ScopeFilter;
 }
 
-export function App({ provider, model, voice, scopeFilter }: AppProps) {
+export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   const columns = stdout?.columns ?? 80;
@@ -23,9 +25,28 @@ export function App({ provider, model, voice, scopeFilter }: AppProps) {
 
   const { sessions, selectedId, selectNext, selectPrev, jsonlPaths } = useSessions(scopeFilter);
   const [paused, setPaused] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(voice);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [currentProvider] = useState(provider);
   const [currentModel] = useState(model);
+
+  const voiceRef = useRef<VoiceEngine | null>(null);
+
+  // Initialize voice engine
+  useEffect(() => {
+    const engine = new VoiceEngine({ voiceId });
+    const available = engine.init();
+    voiceRef.current = engine;
+
+    if (voice && available) {
+      engine.enable();
+      setVoiceEnabled(true);
+    }
+
+    return () => {
+      engine.destroy();
+      voiceRef.current = null;
+    };
+  }, [voice, voiceId]);
 
   const { lines: commentaryLines, isGenerating } = useCommentary({
     sessions,
@@ -35,15 +56,32 @@ export function App({ provider, model, voice, scopeFilter }: AppProps) {
     paused,
   });
 
+  // Speak new commentary lines
+  const lastSpokenRef = useRef(0);
+  useEffect(() => {
+    if (!voiceEnabled || !voiceRef.current) return;
+
+    const newLines = commentaryLines.slice(lastSpokenRef.current);
+    for (const line of newLines) {
+      voiceRef.current.speak(line.text);
+    }
+    lastSpokenRef.current = commentaryLines.length;
+  }, [commentaryLines, voiceEnabled]);
+
   useInput((input, key) => {
     if (input === 'q') {
+      voiceRef.current?.destroy();
       exit();
     }
     if (input === 'p') {
       setPaused((prev) => !prev);
     }
     if (input === 'v') {
-      setVoiceEnabled((prev) => !prev);
+      const engine = voiceRef.current;
+      if (engine?.isAvailable) {
+        const nowEnabled = engine.toggle();
+        setVoiceEnabled(nowEnabled);
+      }
     }
     if (key.upArrow) {
       selectPrev();

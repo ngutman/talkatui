@@ -60,6 +60,7 @@ render(
     provider={cli.flags.provider}
     model={cli.flags.model}
     voice={cli.flags.voice}
+    voiceId={cli.flags.voiceId}
     scopeFilter={scopeFilter}
   />
 );
