@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, Text, useApp, useInput, useStdout } from 'ink';
+import { Box, useApp, useInput, useStdout } from 'ink';
 import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
 import { SessionList } from './components/sessions/SessionList.js';
@@ -8,7 +8,6 @@ import { Ticker } from './components/shared/Ticker.js';
 import { useSessions } from './hooks/use-sessions.js';
 import { useCommentary } from './hooks/use-commentary.js';
 import { VoiceEngine } from './core/voice-engine.js';
-import { COLORS } from './config/defaults.js';
 import type { ScopeFilter } from './types/session.js';
 
 export interface AppProps {
@@ -29,6 +28,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
   const { sessions, selectedId, selectNext, selectPrev, jsonlPaths } = useSessions(scopeFilter);
   const [paused, setPaused] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [currentProvider] = useState(provider);
   const [currentModel] = useState(model);
 
@@ -39,6 +39,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
     const engine = new VoiceEngine({ voiceId });
     const available = engine.init();
     voiceRef.current = engine;
+    setVoiceAvailable(available);
 
     if (voice && available) {
       engine.enable();
@@ -86,24 +87,29 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
         setVoiceEnabled(nowEnabled);
       }
     }
+    if (key.tab || key.downArrow) {
+      selectNext();
+    }
     if (key.upArrow) {
       selectPrev();
     }
-    if (key.downArrow) {
-      selectNext();
-    }
   });
 
-  // Calculate how many commentary lines to show based on terminal height
-  // Header ~7, ticker ~3, footer ~1, padding ~2 = ~13 lines of chrome
-  const availableRows = Math.max(rows - 13, 6);
-  const maxCommentaryVisible = Math.max(Math.floor(availableRows / 3), 3);
+  // Calculate layout sizes based on terminal dimensions.
+  // The root container is clamped to terminal height so Ink never
+  // scrolls past the viewport (which causes the "growing" artifact).
+  const headerRows = useCompact ? 3 : 7;
+  const tickerRows = 3;
+  const footerRows = 2;
+  const chromeRows = headerRows + tickerRows + footerRows;
+  const contentRows = Math.max(rows - chromeRows, 6);
+  const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
 
   return (
-    <Box flexDirection="column">
+    <Box flexDirection="column" height={rows}>
       {useCompact ? <CompactHeader /> : <Header />}
 
-      <Box flexDirection="row">
+      <Box flexDirection="row" height={contentRows}>
         <Box width="35%" flexDirection="column">
           <SessionList
             sessions={sessions}
@@ -126,16 +132,9 @@ export function App({ provider, model, voice, voiceId, scopeFilter }: AppProps) 
         provider={currentProvider}
         model={currentModel}
         voiceEnabled={voiceEnabled}
+        voiceAvailable={voiceAvailable}
         paused={paused}
       />
-
-      {sessions.length === 0 && commentaryLines.length === 0 && (
-        <Box justifyContent="center">
-          <Text color={COLORS.textDim}>
-            Start a Claude Code or Codex session and the commentator will go live!
-          </Text>
-        </Box>
-      )}
     </Box>
   );
 }

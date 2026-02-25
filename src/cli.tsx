@@ -23,11 +23,24 @@ const cli = meow(
     -v, --version      Show version
     -h, --help         Show help
 
+  Environment Variables
+    ANTHROPIC_API_KEY      Required for Anthropic models (default provider)
+    OPENAI_API_KEY         Required if using --provider openai
+    GOOGLE_API_KEY         Required if using --provider google
+    ELEVENLABS_API_KEY     Required for --voice (ElevenLabs TTS)
+
+  Keybindings
+    q        Quit
+    p        Pause/resume commentary
+    v        Toggle voice (requires ELEVENLABS_API_KEY)
+    tab/↓    Next session
+    ↑        Previous session
+
   Examples
     $ talkatui
     $ talkatui --provider openai --model gpt-4o-mini
     $ talkatui --project babyshark
-    $ talkatui --source claude --voice
+    $ ELEVENLABS_API_KEY=your_key talkatui --source claude --voice
 `,
   {
     importMeta: import.meta,

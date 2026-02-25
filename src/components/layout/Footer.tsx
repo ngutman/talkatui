@@ -6,6 +6,7 @@ interface FooterProps {
   provider: string;
   model: string;
   voiceEnabled: boolean;
+  voiceAvailable: boolean;
   paused: boolean;
 }
 
@@ -18,15 +19,20 @@ function KeyHint({ keyName, label }: { keyName: string; label: string }) {
   );
 }
 
-export function Footer({ provider, model, voiceEnabled, paused }: FooterProps) {
+export function Footer({ provider, model, voiceEnabled, voiceAvailable, paused }: FooterProps) {
   const modelShort = model.replace(/^claude-/, '').replace(/^gpt-/, '');
+  const voiceLabel = !voiceAvailable
+    ? 'Voice: N/A'
+    : voiceEnabled
+      ? 'Voice: ON'
+      : 'Voice: OFF';
 
   return (
-    <Box gap={1}>
+    <Box gap={1} flexWrap="wrap">
       <KeyHint keyName="q" label="Quit" />
-      <KeyHint keyName="tab" label="Switch" />
-      <KeyHint keyName="m" label={`Model: ${provider}/${modelShort}`} />
-      <KeyHint keyName="v" label={`Voice: ${voiceEnabled ? 'ON' : 'OFF'}`} />
+      <KeyHint keyName="tab" label="Next" />
+      <Text color={COLORS.textDim}>Model: {provider}/{modelShort}  </Text>
+      <KeyHint keyName="v" label={voiceLabel} />
       <KeyHint keyName="p" label={paused ? 'Resume' : 'Pause'} />
       <KeyHint keyName="↑↓" label="Scroll" />
     </Box>
