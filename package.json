@@ -1,6 +1,6 @@
 {
   "name": "talkatui",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "WWE-style live commentary for Claude Code and Codex agent sessions",
   "type": "module",
   "bin": {
