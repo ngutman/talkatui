@@ -105,9 +105,10 @@ Common providers:
 
 Voice:
 
-- `--voice` needs `ELEVENLABS_API_KEY`
+- Voice is optional, but if you want TTS, `--voice` requires `ELEVENLABS_API_KEY`
 - `--voice-tier paid|free` selects default voice preset
-- default is `paid` tier with Phil
+- default is `paid` tier with Phil (best "announcer" effect)
+- `free` tier gives a lower-cost option
 - `--voice-id` overrides the tier preset
 
 Put keys in your shell profile:
@@ -133,6 +134,19 @@ npx @mariozechner/pi-ai list
 ```
 
 If provider auth is missing, talkatui stays up, but live commentary generation is skipped until provider auth is fixed.
+
+### Voice plans (ElevenLabs)
+
+If you want voice commentary, you need an ElevenLabs account + API key.
+
+- Paid path (default magic):
+  - `talkatui --voice --voice-tier paid`
+  - Uses Phil by default.
+- Free/lower-cost path:
+  - `talkatui --voice --voice-tier free`
+  - Uses a free-tier friendly preset voice.
+- Custom voice:
+  - `talkatui --voice --voice-id <your-voice-id>`
 
 ## TUI anatomy
 
@@ -250,3 +264,8 @@ git push origin main --follow-tags
 ## License
 
 MIT
+
+## Credits
+
+- `@mariozechner/pi-ai` powers provider/model routing.
+- Huge thanks to Mario Zechner ([badlogic](https://github.com/badlogic)) for building Pi.
