@@ -14,7 +14,11 @@ interface UseCommentaryProps {
   model: string;
   paused: boolean;
   onSessionActivity: (sessionId: string, activity: string) => void;
-  onEvent?: (event: import('../types/events.js').SessionEvent) => void;
+  onEvent?: (
+    sessionId: string,
+    event: import('../types/events.js').SessionEvent,
+    meta: { isSeed: boolean }
+  ) => void;
   batchIntervalMs?: number;
 }
 
@@ -61,12 +65,12 @@ export function useCommentary({
     batcherRef.current = batcher;
 
     // When tailer emits a line, classify and push to batcher
-    tailer.on('line', ({ sessionId, line }: { sessionId: string; line: string }) => {
+    tailer.on('line', ({ sessionId, line, isSeed }: { sessionId: string; line: string; isSeed: boolean }) => {
       const source = sessionSourceMapRef.current.get(sessionId) ?? 'claude';
       const event = classifyLine(line, source);
       if (!event) return;
 
-      onEvent?.(event);
+      onEvent?.(sessionId, event, { isSeed });
 
       // Update current activity
       const activity = activityFromEvent(event);

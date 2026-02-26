@@ -3,13 +3,16 @@ import { Box, useApp, useInput, useStdout } from 'ink';
 import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
 import { SessionList } from './components/sessions/SessionList.js';
+import { SessionInsightsPanel } from './components/sessions/SessionInsights.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
 import { Ticker } from './components/shared/Ticker.js';
 import { Scoreboard } from './components/shared/Scoreboard.js';
 import { useSessions } from './hooks/use-sessions.js';
 import { useCommentary } from './hooks/use-commentary.js';
+import { useSessionInsights } from './hooks/use-session-insights.js';
 import { useScores } from './hooks/use-scores.js';
 import { VoiceEngine } from './core/voice-engine.js';
+import type { SessionEvent } from './types/events.js';
 import type { ScopeFilter } from './types/session.js';
 
 export interface AppProps {
@@ -38,6 +41,14 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   const [currentModel] = useState(model);
 
   const { scores, handleEvent, handleTone } = useScores();
+  const { insightsBySession, handleSessionEvent } = useSessionInsights();
+  const selectedSession = sessions.find((s) => s.id === selectedId) ?? null;
+
+  const handleObservedEvent = React.useCallback((sessionId: string, event: SessionEvent, meta: { isSeed: boolean }) => {
+    if (meta.isSeed) return;
+    handleEvent(event);
+    handleSessionEvent(sessionId, event);
+  }, [handleEvent, handleSessionEvent]);
 
   const voiceRef = useRef<VoiceEngine | null>(null);
 
@@ -66,7 +77,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
     model: currentModel,
     paused,
     onSessionActivity: setSessionActivity,
-    onEvent: handleEvent,
+    onEvent: handleObservedEvent,
     batchIntervalMs,
   });
 
@@ -128,6 +139,9 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   const chromeRows = headerRows + scoreboardRows + tickerRows + footerRows;
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
+  const showInsights = contentRows >= 14;
+  const sessionsRows = showInsights ? Math.max(Math.floor(contentRows * 0.55), 6) : contentRows;
+  const insightsRows = showInsights ? Math.max(contentRows - sessionsRows, 6) : 0;
 
   return (
     <Box flexDirection="column" width={columns} height={rows}>
@@ -135,10 +149,20 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
 
       <Box flexDirection="row" height={contentRows}>
         <Box width="35%" flexDirection="column">
-          <SessionList
-            sessions={sessions}
-            selectedId={selectedId}
-          />
+          <Box height={sessionsRows}>
+            <SessionList
+              sessions={sessions}
+              selectedId={selectedId}
+            />
+          </Box>
+          {showInsights ? (
+            <Box height={insightsRows}>
+              <SessionInsightsPanel
+                session={selectedSession}
+                insights={selectedSession ? (insightsBySession.get(selectedSession.id) ?? null) : null}
+              />
+            </Box>
+          ) : null}
         </Box>
         <Box width="65%" flexDirection="column">
           <CommentaryFeed

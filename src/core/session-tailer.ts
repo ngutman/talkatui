@@ -5,6 +5,7 @@ import { TIMING } from '../config/defaults.js';
 export interface TailEvent {
   sessionId: string;
   line: string;
+  isSeed: boolean;
 }
 
 /**
@@ -41,7 +42,7 @@ export class SessionTailer extends EventEmitter {
         // Emit the last N seed lines
         const seedLines = lines.slice(-TIMING.seedLines);
         for (const line of seedLines) {
-          this.emit('line', { sessionId, line } satisfies TailEvent);
+          this.emit('line', { sessionId, line, isSeed: true } satisfies TailEvent);
         }
       }
       // Set offset to end of file for tailing
@@ -116,7 +117,7 @@ export class SessionTailer extends EventEmitter {
       const lines = text.split('\n').filter(Boolean);
 
       for (const line of lines) {
-        this.emit('line', { sessionId, line } satisfies TailEvent);
+        this.emit('line', { sessionId, line, isSeed: false } satisfies TailEvent);
       }
     } catch {
       // File read error - skip this round
