@@ -8,6 +8,11 @@ Install globally:
 npm install -g talkatui
 ```
 
+<img width="1510" height="907" alt="talkatui" src="https://github.com/user-attachments/assets/6fc3855e-d161-4398-b01f-41a62134c336" />
+
+Watch demo [here](https://x.com/_vgnsh/status/2026964972807557251?s=20). 
+
+
 ## What it is
 
 `talkatui` watches active agent sessions, turns low-level events into commentary, and gives you a fun + useful live control room:
