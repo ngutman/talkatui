@@ -18,7 +18,7 @@ export function Ticker({ sessions }: TickerProps) {
   });
 
   const tickerText = tickerItems.length > 0
-    ? tickerItems.join(' \u2502 ')
+    ? tickerItems.join(' | ')
     : 'Waiting for agent activity...';
 
   // Scroll the ticker
@@ -43,7 +43,7 @@ export function Ticker({ sessions }: TickerProps) {
       paddingX={1}
     >
       <Text color={COLORS.ticker} bold>
-        {'\u25BA'} {displayText}
+        {'>'} {displayText}
       </Text>
     </Box>
   );

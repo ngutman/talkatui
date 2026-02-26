@@ -14,8 +14,9 @@ export function RetroBox({ title, titleColor, width, height, children }: RetroBo
   return (
     <Box
       flexDirection="column"
-      width={width}
+      width={width ?? '100%'}
       height={height}
+      minWidth={0}
       borderStyle="single"
       borderColor={COLORS.border}
     >
@@ -26,7 +27,7 @@ export function RetroBox({ title, titleColor, width, height, children }: RetroBo
           </Text>
         </Box>
       )}
-      <Box flexDirection="column" paddingX={1}>
+      <Box flexDirection="column" paddingX={1} minWidth={0}>
         {children}
       </Box>
     </Box>

@@ -14,7 +14,7 @@ export function LiveIndicator() {
 
   return (
     <Text color={bright ? COLORS.live : COLORS.textDim} bold>
-      {' \uD83D\uDD34 LIVE '}
+      {' o LIVE '}
     </Text>
   );
 }

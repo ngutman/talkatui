@@ -187,6 +187,57 @@ describe('classifyCodexLine', () => {
     });
     expect(classifyCodexLine(line)).toBeNull();
   });
+
+  it('classifies function_call_output using exit_code metadata', () => {
+    const call = JSON.stringify({
+      timestamp: '2026-01-01T00:00:00Z',
+      type: 'response_item',
+      payload: {
+        type: 'function_call',
+        name: 'shell_command',
+        call_id: 'call_123',
+        arguments: '{"command":"npm run lint"}',
+      },
+    });
+    classifyCodexLine(call);
+
+    const output = JSON.stringify({
+      timestamp: '2026-01-01T00:00:01Z',
+      type: 'response_item',
+      payload: {
+        type: 'function_call_output',
+        call_id: 'call_123',
+        output: JSON.stringify({
+          output: 'Exit code: 1',
+          metadata: { exit_code: 1 },
+        }),
+      },
+    });
+    const event = classifyCodexLine(output);
+    expect(event).not.toBeNull();
+    expect(event!.kind).toBe('tool_result_error');
+    if (event!.kind === 'tool_result_error') {
+      expect(event.tool).toBe('shell_command');
+    }
+  });
+
+  it('does not false-positive on success output containing "failed"', () => {
+    const output = JSON.stringify({
+      timestamp: '2026-01-01T00:00:01Z',
+      type: 'response_item',
+      payload: {
+        type: 'function_call_output',
+        call_id: 'call_unknown',
+        output: JSON.stringify({
+          output: '0 tests failed, all checks passed',
+          metadata: { exit_code: 0 },
+        }),
+      },
+    });
+    const event = classifyCodexLine(output);
+    expect(event).not.toBeNull();
+    expect(event!.kind).toBe('tool_result_ok');
+  });
 });
 
 describe('classifyLine', () => {
@@ -225,5 +276,10 @@ describe('activityFromEvent', () => {
   it('describes turn_complete events', () => {
     const result = activityFromEvent({ kind: 'turn_complete', durationMs: 5000, ts: '' });
     expect(result).toBe('Turn complete (5.0s)');
+  });
+
+  it('uses fallback tool label when tool is missing', () => {
+    const result = activityFromEvent({ kind: 'tool_result_error', tool: '', error: 'oops', ts: '' });
+    expect(result).toBe('Tool FAILED');
   });
 });

@@ -18,10 +18,10 @@ export function CommentaryFeed({ lines, isGenerating, paused, maxVisible = 8 }: 
 
   return (
     <RetroBox title="LIVE COMMENTARY" titleColor={COLORS.header1}>
-      <Box gap={1}>
+      <Box>
         <LiveIndicator />
         {paused && (
-          <Text color={COLORS.toneHype} bold>PAUSED</Text>
+          <Text color={COLORS.toneHype} bold> PAUSED</Text>
         )}
       </Box>
       {lines.length === 0 ? (

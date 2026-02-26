@@ -27,7 +27,7 @@ export function ModelPicker({ options, selectedIndex, currentProvider, currentMo
 
   return (
     <RetroBox title="MODEL PICKER" titleColor={COLORS.header1}>
-      <Text color={COLORS.textDim}>enter: select  esc: cancel  ↑/↓/j/k: navigate</Text>
+      <Text color={COLORS.textDim}>enter: select  esc: cancel  up/down/j/k: navigate</Text>
       <Text color={COLORS.textDim} wrap="truncate-end">
         Current: [{currentProvider}] {currentModel}
       </Text>
@@ -35,10 +35,16 @@ export function ModelPicker({ options, selectedIndex, currentProvider, currentMo
         {visible.map((opt, i) => {
           const absoluteIndex = start + i;
           const selected = absoluteIndex === selectedIndex;
-          const color = selected ? COLORS.header2 : COLORS.textDim;
+          const color = selected ? COLORS.textPrimary : COLORS.textDim;
           return (
-            <Text key={`${opt.provider}:${opt.model}`} color={color} bold={selected} wrap="truncate-end">
-              {selected ? '▸' : ' '} {labelFor(opt)}
+            <Text
+              key={`${opt.provider}:${opt.model}`}
+              color={color}
+              inverse={selected}
+              bold={selected}
+              wrap="truncate-end"
+            >
+              {selected ? '>' : ' '} {labelFor(opt)}
             </Text>
           );
         })}

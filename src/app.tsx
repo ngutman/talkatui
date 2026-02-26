@@ -185,8 +185,10 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
   const showInsights = contentRows >= 14;
-  const sessionsRows = showInsights ? Math.max(Math.floor(contentRows * 0.55), 6) : contentRows;
-  const insightsRows = showInsights ? Math.max(contentRows - sessionsRows, 6) : 0;
+  const minInsightsRows = 8;
+  const desiredSessionsRows = Math.max(6, Math.min(Math.floor(contentRows * 0.5), sessions.length * 4 + 4));
+  const sessionsRows = showInsights ? Math.min(desiredSessionsRows, contentRows - minInsightsRows) : contentRows;
+  const insightsRows = showInsights ? Math.max(contentRows - sessionsRows, minInsightsRows) : 0;
 
   return (
     <Box flexDirection="column" width={columns} height={rows}>
@@ -204,7 +206,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
       ) : null}
 
       <Box flexDirection="row" height={contentRows}>
-        <Box width="35%" flexDirection="column">
+        <Box width="35%" flexDirection="column" minWidth={0}>
           <Box height={sessionsRows}>
             <SessionList
               sessions={sessions}
@@ -220,7 +222,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
             </Box>
           ) : null}
         </Box>
-        <Box width="65%" flexDirection="column">
+        <Box width="65%" flexDirection="column" minWidth={0}>
           <CommentaryFeed
             lines={commentaryLines}
             isGenerating={isGenerating}

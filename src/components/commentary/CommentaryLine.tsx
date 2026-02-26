@@ -21,8 +21,8 @@ export function CommentaryLineView({ line }: CommentaryLineProps) {
 
   return (
     <Box flexDirection="column">
-      <Box gap={1}>
-        <Text color={COLORS.textDim}>[{formatTime(line.timestamp)}]</Text>
+      <Box>
+        <Text color={COLORS.textDim}>[{formatTime(line.timestamp)}] </Text>
         <Text color={COLORS.header2} bold>{line.projectName}</Text>
       </Box>
       <Box marginLeft={1}>

@@ -72,13 +72,16 @@ export function useCommentary({
 
       onEvent?.(sessionId, event, { isSeed });
 
-      // Update current activity
-      const activity = activityFromEvent(event);
-      if (activity) {
-        onSessionActivity(sessionId, activity);
+      if (!isSeed) {
+        // Update current activity only for live events.
+        // Seed lines can be stale and should not flip status/activity.
+        const activity = activityFromEvent(event);
+        if (activity) {
+          onSessionActivity(sessionId, activity);
+        }
       }
 
-      if (!pausedRef.current) {
+      if (!pausedRef.current && !isSeed) {
         batcher.push(sessionId, event);
       }
     });

@@ -13,9 +13,9 @@ interface SessionCardProps {
 
 export function SessionCard({ session, selected }: SessionCardProps) {
   const statusIcon =
-    session.status === 'active' ? '\u26A1' :   // ⚡
-    session.status === 'idle' ? '\uD83D\uDCA4' :     // 💤
-    '\uD83D\uDC80';                                    // 💀
+    session.status === 'active' ? '*' :
+    session.status === 'idle' ? 'z' :
+    'x';
 
   const nameColor =
     session.status === 'active' ? COLORS.sessionActive :
@@ -24,23 +24,22 @@ export function SessionCard({ session, selected }: SessionCardProps) {
 
   return (
     <Box flexDirection="column" marginBottom={1}>
-      <Box gap={1}>
-        <Text color={COLORS.header2}>{selected ? '\u25B8' : ' '}</Text>
+      <Box>
+        <Text color={COLORS.header2}>{selected ? '> ' : '  '}</Text>
         <SourceBadge source={session.source} />
-        <Text color={nameColor} bold>
-          {session.projectName}
-        </Text>
-        <Text color={COLORS.textDim}>({session.gitBranch})</Text>
+        <Text> </Text>
+        <Text color={nameColor} bold wrap="truncate-end">{session.projectName}</Text>
+        <Text color={COLORS.textDim} wrap="truncate-end"> ({session.gitBranch})</Text>
       </Box>
       <Box marginLeft={3} flexDirection="column">
-        <Text color={COLORS.textDim}>{session.model}</Text>
+        <Text color={COLORS.textDim} wrap="truncate-end">{session.model}</Text>
         {session.source === 'claude' && (
           <PixelBar
             percent={session.usedPercent}
             status={session.contextStatus}
           />
         )}
-        <Text>
+        <Text wrap="truncate-end">
           <Text>{statusIcon} </Text>
           <Text color={COLORS.textDim}>
             {session.status === 'active'

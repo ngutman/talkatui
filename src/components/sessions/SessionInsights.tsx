@@ -44,10 +44,10 @@ export function SessionInsightsPanel({ session, insights }: SessionInsightsProps
       </Text>
       <Text color={COLORS.textDim}>Live window</Text>
       <Box marginTop={1} flexDirection="column">
-        <Text color={COLORS.textDim}>
+        <Text color={COLORS.textDim} wrap="truncate-end">
           Tool calls: {insights.toolCalls}  Errors: {insights.toolErrors}  Rejected: {insights.toolRejected}
         </Text>
-        <Text color={COLORS.textDim}>
+        <Text color={COLORS.textDim} wrap="truncate-end">
           Bash ok/fail: {insights.bashOk}/{insights.bashFail}  Files: {insights.filesTouched}
         </Text>
         <Text color={COLORS.textDim} wrap="truncate-end">

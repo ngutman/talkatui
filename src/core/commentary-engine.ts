@@ -84,6 +84,7 @@ export class CommentaryEngine {
       if (!text) {
         text = 'The commentator is speechless! A rare moment of silence in the booth.';
       }
+      text = sanitizeForTui(text);
 
       // Track recent commentary for context continuity
       this.recentCommentary.push(text);
@@ -215,6 +216,17 @@ function inferTone(events: SessionEvent[], text: string): CommentaryTone {
   if (text.includes('...') || text.includes('?')) return 'sass';
 
   return 'chill';
+}
+
+function sanitizeForTui(s: string): string {
+  return s
+    // Strip ANSI escape sequences.
+    .replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, ' ')
+    // Normalize control chars and unicode to stable ASCII display.
+    .replace(/[\r\n\t]/g, ' ')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export { SYSTEM_PROMPT, buildUserPrompt, inferTone, formatEvent };

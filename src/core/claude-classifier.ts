@@ -123,7 +123,18 @@ function extractToolTarget(tool: string, input?: Record<string, unknown>): strin
 }
 
 function truncate(s: string, max: number): string {
-  const clean = s.replace(/\n/g, ' ').trim();
+  const clean = sanitizeForTui(s);
   if (clean.length <= max) return clean;
   return clean.slice(0, max - 3) + '...';
+}
+
+function sanitizeForTui(s: string): string {
+  return s
+    // Strip ANSI escape sequences.
+    .replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, ' ')
+    // Normalize control chars and unicode to stable ASCII display.
+    .replace(/[\r\n\t]/g, ' ')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

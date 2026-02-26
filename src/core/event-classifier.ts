@@ -25,9 +25,9 @@ export function activityFromEvent(event: SessionEvent): string {
     case 'tool_call':
       return `${event.tool}: ${event.target}`;
     case 'tool_result_ok':
-      return `${event.tool} completed`;
+      return `${event.tool || 'Tool'} completed`;
     case 'tool_result_error':
-      return `${event.tool} FAILED`;
+      return `${event.tool || 'Tool'} FAILED`;
     case 'tool_rejected':
       return `${event.tool} rejected`;
     case 'bash_running':

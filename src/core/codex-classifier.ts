@@ -1,5 +1,9 @@
 import type { SessionEvent } from '../types/events.js';
 
+const callIdToTool = new Map<string, string>();
+const callIdOrder: string[] = [];
+const MAX_CALL_TRACK = 2048;
+
 /**
  * Classify a raw Codex JSONL line into a domain SessionEvent.
  */
@@ -68,26 +72,47 @@ export function classifyCodexLine(raw: string): SessionEvent | null {
     if (itemType === 'function_call') {
       const name = (payload['name'] as string) || 'unknown';
       const args = (payload['arguments'] as string) || '';
+      const callId = (payload['call_id'] as string) || '';
       let target = '';
       try {
         const parsedArgs = JSON.parse(args);
+        const command = parsedArgs['command'];
+        const filePath = parsedArgs['file_path'];
+        const query = parsedArgs['query'];
+        const targetValue = Array.isArray(command)
+          ? command.join(' ')
+          : (command || filePath || query || args);
         target = truncate(
-          parsedArgs['command'] || parsedArgs['file_path'] || parsedArgs['query'] || args,
+          String(targetValue),
           60
         );
       } catch {
         target = truncate(args, 60);
       }
+      if (callId) {
+        rememberCallTool(callId, name);
+      }
       return { kind: 'tool_call', tool: name, target, ts };
     }
 
     if (itemType === 'function_call_output') {
-      const output = (payload['output'] as string) || '';
-      const isError = output.toLowerCase().includes('error') || output.toLowerCase().includes('failed');
-      if (isError) {
-        return { kind: 'tool_result_error', tool: '', error: truncate(output, 100), ts };
+      const callId = (payload['call_id'] as string) || '';
+      const toolName = resolveCallTool(callId);
+      const parsedOutput = parseFunctionCallOutput(payload['output']);
+      if (parsedOutput.isError) {
+        return {
+          kind: 'tool_result_error',
+          tool: toolName,
+          error: truncate(parsedOutput.text || 'Tool execution failed', 100),
+          ts,
+        };
       }
-      return { kind: 'tool_result_ok', tool: '', summary: truncate(output, 80), ts };
+      return {
+        kind: 'tool_result_ok',
+        tool: toolName,
+        summary: truncate(parsedOutput.text || 'Tool completed', 80),
+        ts,
+      };
     }
 
     // Assistant text
@@ -119,8 +144,95 @@ export function classifyCodexLine(raw: string): SessionEvent | null {
   return null;
 }
 
+function rememberCallTool(callId: string, toolName: string): void {
+  if (callIdToTool.has(callId)) {
+    callIdToTool.set(callId, toolName);
+    return;
+  }
+  callIdToTool.set(callId, toolName);
+  callIdOrder.push(callId);
+  if (callIdOrder.length > MAX_CALL_TRACK) {
+    const oldest = callIdOrder.shift();
+    if (oldest) callIdToTool.delete(oldest);
+  }
+}
+
+function resolveCallTool(callId: string): string {
+  if (!callId) return 'tool';
+  const tool = callIdToTool.get(callId) || 'tool';
+  callIdToTool.delete(callId);
+  return tool;
+}
+
+function parseFunctionCallOutput(output: unknown): { text: string; isError: boolean } {
+  let parsed: Record<string, unknown> | null = null;
+  let text = '';
+
+  if (typeof output === 'string') {
+    try {
+      const maybe = JSON.parse(output);
+      if (maybe && typeof maybe === 'object') {
+        parsed = maybe as Record<string, unknown>;
+      } else {
+        text = output;
+      }
+    } catch {
+      text = output;
+    }
+  } else if (output && typeof output === 'object') {
+    parsed = output as Record<string, unknown>;
+  }
+
+  let explicitError: boolean | null = null;
+  let exitCode: number | null = null;
+
+  if (parsed) {
+    if (typeof parsed['output'] === 'string') {
+      text = parsed['output'] as string;
+    } else if (typeof parsed['error'] === 'string') {
+      text = parsed['error'] as string;
+    } else {
+      text = JSON.stringify(parsed);
+    }
+
+    if (typeof parsed['is_error'] === 'boolean') {
+      explicitError = parsed['is_error'] as boolean;
+    }
+    if (typeof parsed['error'] === 'string' && (parsed['error'] as string).trim().length > 0) {
+      explicitError = true;
+    }
+
+    const metadata = parsed['metadata'] as Record<string, unknown> | undefined;
+    const rawExitCode = metadata?.['exit_code'];
+    if (typeof rawExitCode === 'number' && Number.isFinite(rawExitCode)) {
+      exitCode = rawExitCode;
+    } else if (typeof rawExitCode === 'string') {
+      const parsedExitCode = Number.parseInt(rawExitCode, 10);
+      if (Number.isFinite(parsedExitCode)) {
+        exitCode = parsedExitCode;
+      }
+    }
+  }
+
+  const cleanText = sanitizeForTui(text);
+  const looksFatal = /\b(error:|exception|traceback|permission denied|command not found)\b/i.test(cleanText);
+  const isError = exitCode !== null ? exitCode !== 0 : (explicitError ?? looksFatal);
+  return { text: cleanText, isError };
+}
+
 function truncate(s: string, max: number): string {
-  const clean = s.replace(/\n/g, ' ').trim();
+  const clean = sanitizeForTui(s);
   if (clean.length <= max) return clean;
   return clean.slice(0, max - 3) + '...';
+}
+
+function sanitizeForTui(s: string): string {
+  return s
+    // Strip ANSI escape sequences.
+    .replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, ' ')
+    // Normalize control chars and unicode to stable ASCII display.
+    .replace(/[\r\n\t]/g, ' ')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
