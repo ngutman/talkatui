@@ -1,4 +1,4 @@
-# talkatui
+# talkatui (pronounced talkative)
 
 WWE-style live commentary for Claude Code and Codex sessions in a terminal UI.
 
