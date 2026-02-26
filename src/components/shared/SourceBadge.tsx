@@ -8,8 +8,15 @@ interface SourceBadgeProps {
 }
 
 export function SourceBadge({ source }: SourceBadgeProps) {
-  const label = source === 'claude' ? 'CC' : 'CX';
-  const color = source === 'claude' ? COLORS.badgeClaude : COLORS.badgeCodex;
+  const label =
+    source === 'claude' ? 'CC' :
+    source === 'codex' ? 'CX' :
+    'PI';
+
+  const color =
+    source === 'claude' ? COLORS.badgeClaude :
+    source === 'codex' ? COLORS.badgeCodex :
+    COLORS.badgePi;
 
   return (
     <Text color={color} bold>

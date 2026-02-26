@@ -1,5 +1,6 @@
 import type { SessionEvent } from '../types/events.js';
 import type { CommentaryTone } from '../types/commentary.js';
+import { resolveOAuthApiKeyForProvider } from './oauth-auth-store.js';
 
 const SYSTEM_PROMPT = `You are the world's greatest coding commentator. Think WWE announcer meets esports caster meets that one friend who won't shut up during a movie.
 
@@ -25,6 +26,7 @@ export interface CommentaryResult {
 export interface CommentaryEngineConfig {
   provider: string;
   model: string;
+  authFile?: string;
 }
 
 /**
@@ -41,7 +43,7 @@ export class CommentaryEngine {
   }
 
   setModel(provider: string, model: string): void {
-    this.config = { provider, model };
+    this.config = { ...this.config, provider, model };
     // Reset piAi so it gets re-imported with new config
     this.piAi = null;
   }
@@ -64,14 +66,20 @@ export class CommentaryEngine {
         throw new Error(`Unknown model ${this.config.model} for provider ${this.config.provider}`);
       }
 
-      const response = await piAi.completeSimple(model, {
-        systemPrompt: SYSTEM_PROMPT,
-        messages: [{
-          role: 'user' as const,
-          content: userPrompt,
-          timestamp: Date.now(),
-        }],
-      });
+      const explicitApiKey = await this.resolveApiKey(piAi, provider);
+
+      const response = await piAi.completeSimple(
+        model,
+        {
+          systemPrompt: SYSTEM_PROMPT,
+          messages: [{
+            role: 'user' as const,
+            content: userPrompt,
+            timestamp: Date.now(),
+          }],
+        },
+        explicitApiKey ? { apiKey: explicitApiKey } : undefined,
+      );
 
       let text = '';
       for (const block of response.content) {
@@ -97,6 +105,20 @@ export class CommentaryEngine {
     } catch (err) {
       throw err;
     }
+  }
+
+  private async resolveApiKey(piAi: typeof import('@mariozechner/pi-ai'), provider: string): Promise<string | null> {
+    const envApiKey = piAi.getEnvApiKey(provider);
+    if (envApiKey) {
+      // Let pi-ai resolve env-based credentials internally.
+      return null;
+    }
+
+    return resolveOAuthApiKeyForProvider(
+      provider,
+      this.config.authFile,
+      piAi.getOAuthApiKey,
+    );
   }
 
   private async loadPiAi() {

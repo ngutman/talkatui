@@ -13,7 +13,10 @@ export function Ticker({ sessions }: TickerProps) {
   const activeSessions = sessions.filter((s) => s.status === 'active' && s.currentActivity);
 
   const tickerItems = activeSessions.map((s) => {
-    const badge = s.source === 'claude' ? '[CC]' : '[CX]';
+    const badge =
+      s.source === 'claude' ? '[CC]' :
+      s.source === 'codex' ? '[CX]' :
+      '[PI]';
     return `${badge} ${s.projectName}: ${s.currentActivity}`;
   });
 

@@ -34,12 +34,16 @@ describe('scanAllSessions', () => {
   it('filters by source', () => {
     const claudeOnly = scanAllSessions({ source: 'claude' });
     const codexOnly = scanAllSessions({ source: 'codex' });
+    const piOnly = scanAllSessions({ source: 'pi' });
 
     for (const s of claudeOnly.sessions) {
       expect(s.source).toBe('claude');
     }
     for (const s of codexOnly.sessions) {
       expect(s.source).toBe('codex');
+    }
+    for (const s of piOnly.sessions) {
+      expect(s.source).toBe('pi');
     }
   });
 

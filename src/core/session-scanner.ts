@@ -1,5 +1,6 @@
 import { scanClaudeSessions } from './claude-scanner.js';
 import { scanCodexSessions } from './codex-scanner.js';
+import { scanPiSessions } from './pi-scanner.js';
 import type { TrackedSession, ScopeFilter } from '../types/session.js';
 
 export interface ScanResult {
@@ -12,7 +13,7 @@ export function scanAllSessions(filter: ScopeFilter): ScanResult {
   const jsonlPaths = new Map<string, string>();
 
   // Scan both sources unless filtered
-  if (filter.source !== 'codex') {
+  if (filter.source !== 'codex' && filter.source !== 'pi') {
     for (const { session, jsonlPath } of scanClaudeSessions()) {
       if (matchesFilter(session, filter)) {
         sessions.push(session);
@@ -21,8 +22,17 @@ export function scanAllSessions(filter: ScopeFilter): ScanResult {
     }
   }
 
-  if (filter.source !== 'claude') {
+  if (filter.source !== 'claude' && filter.source !== 'pi') {
     for (const { session, jsonlPath } of scanCodexSessions()) {
+      if (matchesFilter(session, filter)) {
+        sessions.push(session);
+        jsonlPaths.set(session.id, jsonlPath);
+      }
+    }
+  }
+
+  if (filter.source !== 'claude' && filter.source !== 'codex') {
+    for (const { session, jsonlPath } of scanPiSessions()) {
       if (matchesFilter(session, filter)) {
         sessions.push(session);
         jsonlPaths.set(session.id, jsonlPath);

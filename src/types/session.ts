@@ -1,4 +1,4 @@
-export type SessionSource = 'claude' | 'codex';
+export type SessionSource = 'claude' | 'codex' | 'pi';
 
 export type SessionStatus = 'active' | 'idle' | 'ended';
 

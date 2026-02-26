@@ -3,7 +3,7 @@ import React from 'react';
 import { render } from 'ink';
 import meow from 'meow';
 import { App } from './app.js';
-import { DEFAULT_PROVIDER, DEFAULT_MODEL } from './config/defaults.js';
+import { DEFAULT_PROVIDER, DEFAULT_MODEL, DEFAULT_AUTH_FILE } from './config/defaults.js';
 import type { ScopeFilter, SessionSource } from './types/session.js';
 import type { VoiceTier } from './core/voice-engine.js';
 
@@ -17,10 +17,11 @@ const cli = meow(
     -m, --model        Model ID for commentary (default: claude-haiku-4-5-20251001)
     --project          Watch only sessions for this project name
     --session          Watch specific session ID (repeatable)
-    --source           Watch only "claude" or "codex" sessions
+    --source           Watch only "claude", "codex", or "pi" sessions
     --voice            Enable ElevenLabs voice commentary
     --voice-tier       Voice preset tier: "paid" or "free" (default: paid)
     --voice-id         ElevenLabs voice ID
+    --auth-file        OAuth credentials file path (default: ~/.pi/agent/auth.json)
     -b, --batch        Commentary batch interval in seconds (default: 10)
     -v, --version      Show version
     -h, --help         Show help
@@ -30,6 +31,7 @@ const cli = meow(
     OPENAI_API_KEY         Needed for --provider openai
     GEMINI_API_KEY         Needed for --provider google
     ELEVENLABS_API_KEY     Required for --voice (ElevenLabs TTS)
+    TALKATUI_AUTH_FILE     Optional OAuth auth.json path override
 
   Keybindings
     q        Quit
@@ -44,6 +46,8 @@ const cli = meow(
     $ talkatui --provider openai --model gpt-4o-mini
     $ talkatui --voice --voice-tier free
     $ talkatui --project babyshark
+    $ talkatui --source pi
+    $ talkatui --provider openai-codex --auth-file ~/.pi/agent/auth.json
     $ ELEVENLABS_API_KEY=your_key talkatui --source claude --voice
 `,
   {
@@ -57,6 +61,7 @@ const cli = meow(
       voice: { type: 'boolean', default: false },
       voiceTier: { type: 'string', default: 'paid' },
       voiceId: { type: 'string' },
+      authFile: { type: 'string', default: DEFAULT_AUTH_FILE },
       batch: { type: 'number', shortFlag: 'b', default: 10 },
     },
   }
@@ -69,7 +74,7 @@ if (cli.flags.project) {
 if (cli.flags.session && cli.flags.session.length > 0) {
   scopeFilter.sessionIds = cli.flags.session;
 }
-if (cli.flags.source === 'claude' || cli.flags.source === 'codex') {
+if (cli.flags.source === 'claude' || cli.flags.source === 'codex' || cli.flags.source === 'pi') {
   scopeFilter.source = cli.flags.source as SessionSource;
 }
 
@@ -86,6 +91,7 @@ render(
     voice={cli.flags.voice}
     voiceTier={voiceTier}
     voiceId={cli.flags.voiceId}
+    authFile={cli.flags.authFile}
     scopeFilter={scopeFilter}
     batchIntervalMs={batchIntervalMs}
   />

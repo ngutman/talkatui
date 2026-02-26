@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { classifyClaudeLine } from '../src/core/claude-classifier.js';
 import { classifyCodexLine } from '../src/core/codex-classifier.js';
+import { classifyPiLine } from '../src/core/pi-classifier.js';
 import { classifyLine, activityFromEvent } from '../src/core/event-classifier.js';
 
 describe('classifyClaudeLine', () => {
@@ -240,6 +241,88 @@ describe('classifyCodexLine', () => {
   });
 });
 
+describe('classifyPiLine', () => {
+  it('returns null for malformed JSON', () => {
+    expect(classifyPiLine('not json')).toBeNull();
+  });
+
+  it('classifies session start records', () => {
+    const line = JSON.stringify({
+      type: 'session',
+      timestamp: '2026-01-01T00:00:00Z',
+      cwd: '/Users/vignesh/myproject',
+    });
+    const event = classifyPiLine(line);
+    expect(event).not.toBeNull();
+    expect(event!.kind).toBe('session_started');
+  });
+
+  it('classifies assistant tool calls', () => {
+    const line = JSON.stringify({
+      type: 'message',
+      timestamp: '2026-01-01T00:00:00Z',
+      message: {
+        role: 'assistant',
+        content: [{ type: 'toolCall', name: 'bash', arguments: { command: 'ls -la' } }],
+      },
+    });
+    const event = classifyPiLine(line);
+    expect(event).not.toBeNull();
+    expect(event!.kind).toBe('tool_call');
+    if (event!.kind === 'tool_call') {
+      expect(event.tool).toBe('bash');
+      expect(event.target).toBe('ls -la');
+    }
+  });
+
+  it('classifies tool results by isError flag', () => {
+    const okLine = JSON.stringify({
+      type: 'message',
+      timestamp: '2026-01-01T00:00:00Z',
+      message: {
+        role: 'toolResult',
+        toolName: 'read',
+        isError: false,
+        content: [{ type: 'text', text: 'ok' }],
+      },
+    });
+    const okEvent = classifyPiLine(okLine);
+    expect(okEvent!.kind).toBe('tool_result_ok');
+
+    const errLine = JSON.stringify({
+      type: 'message',
+      timestamp: '2026-01-01T00:00:00Z',
+      message: {
+        role: 'toolResult',
+        toolName: 'bash',
+        isError: true,
+        content: [{ type: 'text', text: 'failed' }],
+      },
+    });
+    const errEvent = classifyPiLine(errLine);
+    expect(errEvent!.kind).toBe('tool_result_error');
+  });
+
+  it('classifies bashExecution messages', () => {
+    const line = JSON.stringify({
+      type: 'message',
+      timestamp: '2026-01-01T00:00:00Z',
+      message: {
+        role: 'bashExecution',
+        command: 'npm test',
+        exitCode: 1,
+      },
+    });
+    const event = classifyPiLine(line);
+    expect(event).not.toBeNull();
+    expect(event!.kind).toBe('bash_complete');
+    if (event!.kind === 'bash_complete') {
+      expect(event.exitCode).toBe(1);
+      expect(event.command).toBe('npm test');
+    }
+  });
+});
+
 describe('classifyLine', () => {
   it('routes to claude classifier', () => {
     const line = JSON.stringify({
@@ -259,6 +342,19 @@ describe('classifyLine', () => {
     });
     const event = classifyLine(line, 'codex');
     expect(event!.kind).toBe('user_prompt');
+  });
+
+  it('routes to pi classifier', () => {
+    const line = JSON.stringify({
+      type: 'message',
+      timestamp: '2026-01-01T00:00:00Z',
+      message: {
+        role: 'assistant',
+        content: [{ type: 'toolCall', name: 'read', arguments: { path: 'README.md' } }],
+      },
+    });
+    const event = classifyLine(line, 'pi');
+    expect(event!.kind).toBe('tool_call');
   });
 });
 

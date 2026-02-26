@@ -28,9 +28,10 @@ export interface AppProps {
   voiceTier?: VoiceTier;
   scopeFilter: ScopeFilter;
   batchIntervalMs: number;
+  authFile?: string;
 }
 
-export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, batchIntervalMs }: AppProps) {
+export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, batchIntervalMs, authFile }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   // Keep one row/column as a safety margin to avoid terminal auto-wrap
@@ -43,6 +44,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
   const [paused, setPaused] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [currentProvider, setCurrentProvider] = useState(provider);
   const [currentModel, setCurrentModel] = useState(model);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
@@ -58,6 +60,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
     provider: currentProvider,
     voiceRequested: voice,
     scopeFilter,
+    authFile,
   });
 
   const handleObservedEvent = React.useCallback((sessionId: string, event: SessionEvent, meta: { isSeed: boolean }) => {
@@ -74,6 +77,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
     const available = engine.init();
     voiceRef.current = engine;
     setVoiceAvailable(available);
+    setVoiceError(null);
 
     if (voice && available) {
       engine.enable();
@@ -83,8 +87,19 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
     return () => {
       engine.destroy();
       voiceRef.current = null;
+      setVoiceError(null);
     };
   }, [voice, voiceId, voiceTier]);
+
+  // Mirror async voice engine errors into UI state.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextError = voiceRef.current?.lastError ?? null;
+      setVoiceError((prev) => (prev === nextError ? prev : nextError));
+    }, 400);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const { lines: commentaryLines, isGenerating } = useCommentary({
     sessions,
@@ -92,6 +107,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
     provider: currentProvider,
     model: currentModel,
     paused,
+    authFile,
     onSessionActivity: setSessionActivity,
     onEvent: handleObservedEvent,
     batchIntervalMs,
@@ -176,6 +192,9 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
       if (engine?.isAvailable) {
         const nowEnabled = engine.toggle();
         setVoiceEnabled(nowEnabled);
+        if (!nowEnabled) {
+          setVoiceError(engine.lastError);
+        }
       }
     }
     if (key.tab || key.downArrow || input === 'j') {
@@ -196,7 +215,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
   const healthRows = showHealth ? 3 : 0;
   const scoreboardRows = showScoreboard ? 4 : 0;
   const tickerRows = 3;
-  const footerRows = 1;
+  const footerRows = voiceError ? 2 : 1;
   const chromeRows = headerRows + healthRows + pickerRows + scoreboardRows + tickerRows + footerRows;
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
@@ -257,6 +276,7 @@ export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, b
         model={currentModel}
         voiceEnabled={voiceEnabled}
         voiceAvailable={voiceAvailable}
+        voiceError={voiceError}
         paused={paused}
       />
     </Box>

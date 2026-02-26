@@ -1,5 +1,6 @@
 import { classifyClaudeLine } from './claude-classifier.js';
 import { classifyCodexLine } from './codex-classifier.js';
+import { classifyPiLine } from './pi-classifier.js';
 import type { SessionEvent } from '../types/events.js';
 import type { SessionSource } from '../types/session.js';
 
@@ -10,7 +11,10 @@ export function classifyLine(raw: string, source: SessionSource): SessionEvent |
   if (source === 'claude') {
     return classifyClaudeLine(raw);
   }
-  return classifyCodexLine(raw);
+  if (source === 'codex') {
+    return classifyCodexLine(raw);
+  }
+  return classifyPiLine(raw);
 }
 
 /**

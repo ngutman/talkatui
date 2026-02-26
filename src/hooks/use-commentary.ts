@@ -13,6 +13,7 @@ interface UseCommentaryProps {
   provider: string;
   model: string;
   paused: boolean;
+  authFile?: string;
   onSessionActivity: (sessionId: string, activity: string) => void;
   onEvent?: (
     sessionId: string,
@@ -33,6 +34,7 @@ export function useCommentary({
   provider,
   model,
   paused,
+  authFile,
   onSessionActivity,
   onEvent,
   batchIntervalMs,
@@ -52,9 +54,9 @@ export function useCommentary({
 
   // Initialize engine
   useEffect(() => {
-    engineRef.current = new CommentaryEngine({ provider, model });
+    engineRef.current = new CommentaryEngine({ provider, model, authFile });
     return () => { engineRef.current = null; };
-  }, [provider, model]);
+  }, [provider, model, authFile]);
 
   // Initialize tailer and batcher
   useEffect(() => {

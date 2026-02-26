@@ -11,6 +11,7 @@ export const COLORS = {
 
   badgeClaude: '#c084fc',
   badgeCodex: '#00ff41',
+  badgePi: '#ffb86c',
 
   healthSafe: '#00ff41',
   healthCaution: '#ffee32',
@@ -48,6 +49,8 @@ export const TIMING = {
 
 export const DEFAULT_PROVIDER = 'anthropic';
 export const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
+export const DEFAULT_AUTH_FILE = `${process.env['HOME']}/.pi/agent/auth.json`;
 
 export const CLAUDE_DIR = `${process.env['HOME']}/.claude`;
 export const CODEX_DIR = `${process.env['HOME']}/.codex`;
+export const PI_DIR = `${process.env['HOME']}/.pi`;

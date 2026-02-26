@@ -1,6 +1,6 @@
 # talkatui (pronounced talkative)
 
-WWE-style live commentary for Claude Code and Codex sessions in a terminal UI.
+WWE-style live commentary for Claude Code, Codex, and Pi sessions in a terminal UI.
 
 Install globally:
 
@@ -27,12 +27,13 @@ It reads session JSONL logs from:
 
 - `~/.claude/projects/*.jsonl`
 - `~/.codex/sessions/YYYY/MM/DD/*.jsonl`
+- `~/.pi/agent/sessions/*/*.jsonl`
 
 ## Requirements
 
 - Node.js `>=20`
 - Terminal that supports interactive TUI apps
-- At least one active Claude Code or Codex session
+- At least one active Claude Code, Codex, or Pi session
 
 ## Quick start
 
@@ -74,6 +75,9 @@ talkatui --source codex
 # watch only claude sessions
 talkatui --source claude
 
+# watch only pi sessions
+talkatui --source pi
+
 # watch one project
 talkatui --project talkatui
 
@@ -83,6 +87,9 @@ talkatui --session <id-1> --session <id-2>
 
 # pick provider/model explicitly
 talkatui --provider openai --model gpt-4o-mini
+
+# use OAuth credentials from pi agent auth file
+talkatui --provider openai-codex --auth-file ~/.pi/agent/auth.json
 
 # faster commentary cycle (seconds)
 talkatui --batch 5
@@ -101,12 +108,23 @@ talkatui --voice --voice-id <elevenlabs-voice-id>
 
 Commentary models are resolved through `@mariozechner/pi-ai`.
 
+Auth precedence for commentary provider:
+1. environment API key/token
+2. OAuth credentials from `~/.pi/agent/auth.json` (configurable via `--auth-file` or `TALKATUI_AUTH_FILE`)
+
 Common providers:
 
 - `anthropic` -> `ANTHROPIC_API_KEY`
 - `openai` -> `OPENAI_API_KEY`
 - `google` -> `GEMINI_API_KEY`
 - others -> provider-specific key or OAuth flow supported by `pi-ai`
+
+OAuth login (pi-ai CLI writes `auth.json` in current directory; talkatui defaults to `~/.pi/agent/auth.json`):
+
+```bash
+npx @mariozechner/pi-ai login anthropic
+npx @mariozechner/pi-ai login openai-codex
+```
 
 Voice:
 
@@ -124,6 +142,7 @@ export ANTHROPIC_API_KEY="..."
 export OPENAI_API_KEY="..."
 export GEMINI_API_KEY="..."
 export ELEVENLABS_API_KEY="..."
+export TALKATUI_AUTH_FILE="$HOME/.pi/agent/auth.json"
 ```
 
 Reload shell config:
@@ -166,7 +185,7 @@ From top to bottom:
 - Press `m` again or `esc` to close.
 
 3. Sessions panel (left)
-- Active sessions with source badge (`[CC]` Claude, `[CX]` Codex).
+- Active sessions with source badge (`[CC]` Claude, `[CX]` Codex, `[PI]` Pi).
 - Shows branch, model, and current status/activity.
 
 4. Session insights panel (left, below sessions)
@@ -234,7 +253,7 @@ On startup, talkatui reports warnings for:
 - unknown provider value
 - missing provider auth for selected provider
 - `--voice` set without `ELEVENLABS_API_KEY`
-- missing/unreadable session source directories
+- missing/unreadable session source directories (`~/.claude/projects`, `~/.codex/sessions`, `~/.pi/agent/sessions`)
 
 Warnings do not block startup.
 
