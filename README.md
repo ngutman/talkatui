@@ -2,6 +2,12 @@
 
 WWE-style live commentary for Claude Code and Codex sessions in a terminal UI.
 
+Install globally:
+
+```bash
+npm install -g talkatui
+```
+
 ## What it is
 
 `talkatui` watches active agent sessions, turns low-level events into commentary, and gives you a fun + useful live control room:
