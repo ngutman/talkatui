@@ -5,8 +5,10 @@ import { Footer } from './components/layout/Footer.js';
 import { SessionList } from './components/sessions/SessionList.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
 import { Ticker } from './components/shared/Ticker.js';
+import { Scoreboard } from './components/shared/Scoreboard.js';
 import { useSessions } from './hooks/use-sessions.js';
 import { useCommentary } from './hooks/use-commentary.js';
+import { useScores } from './hooks/use-scores.js';
 import { VoiceEngine } from './core/voice-engine.js';
 import type { ScopeFilter } from './types/session.js';
 
@@ -35,6 +37,8 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   const [currentProvider] = useState(provider);
   const [currentModel] = useState(model);
 
+  const { scores, handleEvent, handleTone } = useScores();
+
   const voiceRef = useRef<VoiceEngine | null>(null);
 
   // Initialize voice engine
@@ -62,20 +66,33 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
     model: currentModel,
     paused,
     onSessionActivity: setSessionActivity,
+    onEvent: handleEvent,
     batchIntervalMs,
   });
 
-  // Speak new commentary lines
-  const lastSpokenRef = useRef(0);
+  // Apply tone and voice for newly added commentary lines.
+  // Track by line id (not index) so capped arrays don't break processing.
+  const processedLineIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!voiceEnabled || !voiceRef.current) return;
+    const processed = processedLineIdsRef.current;
+    const currentIds = new Set(commentaryLines.map((line) => line.id));
 
-    const newLines = commentaryLines.slice(lastSpokenRef.current);
-    for (const line of newLines) {
-      voiceRef.current.speak(line.text);
+    // Prune ids that fell out of the capped commentary buffer.
+    for (const id of processed) {
+      if (!currentIds.has(id)) {
+        processed.delete(id);
+      }
     }
-    lastSpokenRef.current = commentaryLines.length;
-  }, [commentaryLines, voiceEnabled]);
+
+    for (const line of commentaryLines) {
+      if (processed.has(line.id)) continue;
+      handleTone(line.tone);
+      if (voiceEnabled && voiceRef.current) {
+        voiceRef.current.speak(line.text);
+      }
+      processed.add(line.id);
+    }
+  }, [commentaryLines, voiceEnabled, handleTone]);
 
   useInput((input, key) => {
     if (input === 'q') {
@@ -103,10 +120,12 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   // Calculate layout sizes based on terminal dimensions.
   // The root container is clamped to terminal height so Ink never
   // scrolls past the viewport (which causes the "growing" artifact).
+  const showScoreboard = rows >= 20;
   const headerRows = useCompact ? 3 : 7;
+  const scoreboardRows = showScoreboard ? 4 : 0;
   const tickerRows = 3;
   const footerRows = 1;
-  const chromeRows = headerRows + tickerRows + footerRows;
+  const chromeRows = headerRows + scoreboardRows + tickerRows + footerRows;
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
 
@@ -130,6 +149,8 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
           />
         </Box>
       </Box>
+
+      {showScoreboard && <Scoreboard scores={scores} width={columns} />}
 
       <Ticker sessions={sessions} />
 

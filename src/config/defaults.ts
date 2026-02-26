@@ -24,6 +24,16 @@ export const COLORS = {
 
   ticker: '#4ecdc4',
   live: '#ff4444',
+
+  // Scoreboard
+  hypeBar: '#ffee32',
+  hypeBarHot: '#ff4444',
+  chaosLow: '#00ff41',
+  chaosMid: '#ffee32',
+  chaosHigh: '#ff4444',
+  meterEmpty: '#333333',
+  scoreLabel: '#e0e0e0',
+  comboText: '#ffee32',
 } as const;
 
 export const TIMING = {

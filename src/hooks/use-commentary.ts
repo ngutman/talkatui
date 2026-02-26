@@ -14,6 +14,7 @@ interface UseCommentaryProps {
   model: string;
   paused: boolean;
   onSessionActivity: (sessionId: string, activity: string) => void;
+  onEvent?: (event: import('../types/events.js').SessionEvent) => void;
   batchIntervalMs?: number;
 }
 
@@ -29,10 +30,13 @@ export function useCommentary({
   model,
   paused,
   onSessionActivity,
+  onEvent,
   batchIntervalMs,
 }: UseCommentaryProps): UseCommentaryResult {
   const [lines, setLines] = useState<CommentaryLine[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   const tailerRef = useRef<SessionTailer | null>(null);
   const batcherRef = useRef<EventBatcher | null>(null);
@@ -62,13 +66,15 @@ export function useCommentary({
       const event = classifyLine(line, source);
       if (!event) return;
 
+      onEvent?.(event);
+
       // Update current activity
       const activity = activityFromEvent(event);
       if (activity) {
         onSessionActivity(sessionId, activity);
       }
 
-      if (!paused) {
+      if (!pausedRef.current) {
         batcher.push(sessionId, event);
       }
     });
@@ -116,7 +122,7 @@ export function useCommentary({
       tailerRef.current = null;
       batcherRef.current = null;
     };
-  }, [paused, batchIntervalMs, onSessionActivity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [batchIntervalMs, onSessionActivity, onEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync tailer with active sessions
   useEffect(() => {
