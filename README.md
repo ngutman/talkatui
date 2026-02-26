@@ -2,25 +2,30 @@
 
 WWE-style live commentary for Claude Code and Codex sessions in a terminal UI.
 
-## What it does
+## What it is
 
-- Discovers active sessions from:
-  - `~/.claude/projects/*.jsonl`
-  - `~/.codex/sessions/YYYY/MM/DD/*.jsonl`
-- Tails events live and generates commentary.
-- Shows session list, live commentary feed, hype/chaos scoreboard, and session insights.
-- Optional ElevenLabs voice playback.
-- Startup health checks for missing keys and missing session sources.
+`talkatui` watches active agent sessions, turns low-level events into commentary, and gives you a fun + useful live control room:
+
+- session list and status
+- live commentary feed
+- session insights (tool calls/errors/recent actions)
+- hype/chaos scoreboard
+- optional voice playback
+
+It reads session JSONL logs from:
+
+- `~/.claude/projects/*.jsonl`
+- `~/.codex/sessions/YYYY/MM/DD/*.jsonl`
 
 ## Requirements
 
 - Node.js `>=20`
-- A terminal that supports interactive TUI apps
-- At least one running session source (Claude Code and/or Codex)
+- Terminal that supports interactive TUI apps
+- At least one active Claude Code or Codex session
 
-## Install
+## Quick start
 
-### Run from source
+Run from source:
 
 ```bash
 git clone git@github.com:vignesh07/talkatui.git
@@ -30,101 +35,183 @@ npm run build
 npm start
 ```
 
-### Global install (after publishing to npm)
+Run globally (after publish):
 
 ```bash
 npm install -g talkatui
 talkatui
 ```
 
-## APIs and keys
+Use globally from your local checkout (no publish needed):
 
-### Commentary provider keys
+```bash
+npm install
+npm run build
+npm link
+talkatui
+```
 
-- `--provider anthropic` requires `ANTHROPIC_API_KEY`
-- `--provider openai` requires `OPENAI_API_KEY`
-- `--provider google` requires `GOOGLE_API_KEY`
-- other `pi-ai` providers use their provider-specific auth (env key or OAuth)
+## Run commands
 
-### Voice key
+```bash
+# default run (provider/model defaults)
+talkatui
 
-- `--voice` requires `ELEVENLABS_API_KEY`
+# watch only codex sessions
+talkatui --source codex
 
-## Where to store API keys
+# watch only claude sessions
+talkatui --source claude
 
-Add to your shell profile:
+# watch one project
+talkatui --project talkatui
+
+# watch specific session(s)
+talkatui --session <session-id>
+talkatui --session <id-1> --session <id-2>
+
+# pick provider/model explicitly
+talkatui --provider openai --model gpt-4o-mini
+
+# faster commentary cycle (seconds)
+talkatui --batch 5
+
+# enable voice
+talkatui --voice
+
+# free-tier voice preset
+talkatui --voice --voice-tier free
+
+# explicit custom voice (overrides voice tier)
+talkatui --voice --voice-id <elevenlabs-voice-id>
+```
+
+## API keys and auth
+
+Commentary models are resolved through `@mariozechner/pi-ai`.
+
+Common providers:
+
+- `anthropic` -> `ANTHROPIC_API_KEY`
+- `openai` -> `OPENAI_API_KEY`
+- `google` -> `GEMINI_API_KEY`
+- others -> provider-specific key or OAuth flow supported by `pi-ai`
+
+Voice:
+
+- `--voice` needs `ELEVENLABS_API_KEY`
+- `--voice-tier paid|free` selects default voice preset
+- default is `paid` tier with Phil
+- `--voice-id` overrides the tier preset
+
+Put keys in your shell profile:
 
 ```bash
 # ~/.zshrc or ~/.bashrc
 export ANTHROPIC_API_KEY="..."
 export OPENAI_API_KEY="..."
-export GOOGLE_API_KEY="..."
+export GEMINI_API_KEY="..."
 export ELEVENLABS_API_KEY="..."
 ```
 
-Then reload:
+Reload shell config:
 
 ```bash
 source ~/.zshrc
 ```
 
-## Provider/model discovery (pi-ai)
-
-talkatui uses `@mariozechner/pi-ai` for provider/model resolution.
-
-- Open the in-app model picker with `m`
-- Browse across providers and model IDs known to pi-ai
-- Recommended low-cost models are tagged in the picker
-- You can also set provider/model directly via `--provider` and `--model`
-
-For provider inventory outside the app:
+List providers/models available through `pi-ai`:
 
 ```bash
 npx @mariozechner/pi-ai list
 ```
 
-## Running without paid keys
+If provider auth is missing, talkatui stays up, but live commentary generation is skipped until provider auth is fixed.
 
-If the selected provider cannot authenticate (missing key/OAuth), talkatui keeps running and falls back to local templated commentary instead of crashing. This keeps the UI and observability pipeline usable, but commentary quality is reduced compared to live LLM output.
+## TUI anatomy
 
-## Common run commands
+From top to bottom:
 
-```bash
-# default provider/model (anthropic)
-talkatui
+1. Header
+- App banner.
 
-# watch only codex
-talkatui --source codex
+2. Model picker (shown when you press `m`)
+- Lists provider/model options.
+- Current selection is highlighted.
+- Press `m` again or `esc` to close.
 
-# watch only one project
-talkatui --project talkatui
+3. Sessions panel (left)
+- Active sessions with source badge (`[CC]` Claude, `[CX]` Codex).
+- Shows branch, model, and current status/activity.
 
-# faster commentary bursts (every 5s)
-talkatui --batch 5
+4. Session insights panel (left, below sessions)
+- Per-selected-session summary:
+- `Tool calls`, `Errors`, `Rejected`
+- `Bash ok/fail`, `Files`
+- `Top tools`, `Last`, and recent actions list
 
-# voice mode (requires ELEVENLABS_API_KEY)
-talkatui --voice --provider anthropic
-```
+5. Live commentary panel (right)
+- Commentary stream for recent session activity.
+- Includes timestamp + project tag on each line.
+
+6. Scoreboard
+- Two meters plus counters:
+- `HYPE` (momentum meter)
+- `CHAOS` (failure/turbulence meter)
+- `STREAK`, `Peak`, `Edits`, `Commands`, `Errors`
+
+7. Ticker
+- One-line rolling view of current active session activity.
+
+8. Footer
+- Key hints, current voice state, pause state, and selected model.
+
+## What hype / chaos / streak mean
+
+- `HYPE` (0-100):
+  - goes up on productive events (successful tool results, successful bash, file edits/writes)
+  - can also rise from energetic commentary tones
+  - decays over time when idle
+
+- `CHAOS` (0-100):
+  - goes up on failures (tool errors, rejected tool calls, non-zero bash exits)
+  - can rise from panic/shock commentary tones
+  - decays over time when idle
+
+- `STREAK`:
+  - increments on consecutive successful/progressive events
+  - resets on failure/rejection
+  - `Peak` is the highest streak seen in the current run
+
+- `Commands`:
+  - count of successful command-like outcomes (tool success and successful bash)
+
+- `Errors`:
+  - count of tool errors, rejections, and failed bash exits
 
 ## Keybindings
 
-- `q` quit
-- `m` open model picker
-- `p` pause/resume commentary generation
-- `v` toggle voice
-- `tab` / `↓` / `j` next session
-- `↑` / `k` previous session
+- `q`: quit
+- `m`: toggle model picker open/close
+- `p`: pause/resume commentary generation
+- `v`: toggle voice (when available)
+- `tab` / `down` / `j`: next session
+- `up` / `k`: previous session
+- in model picker:
+  - `up` / `down` / `j` / `k` / `tab`: move selection
+  - `enter`: select model
+  - `m` or `esc`: close picker
 
-## Startup health check
+## Startup health checks
 
-On startup, talkatui shows warnings/errors for:
+On startup, talkatui reports warnings for:
 
-- missing provider API keys
-- voice requested without ElevenLabs key
-- no readable session source directories
-- unknown provider values
+- unknown provider value
+- missing provider auth for selected provider
+- `--voice` set without `ELEVENLABS_API_KEY`
+- missing/unreadable session source directories
 
-If there are warnings, the app still runs and suggests fixes in the health bar.
+Warnings do not block startup.
 
 ## Release (manual)
 

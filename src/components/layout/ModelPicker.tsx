@@ -12,6 +12,7 @@ interface ModelPickerProps {
 }
 
 const MAX_VISIBLE = 7;
+const CLEAR_PAD = 220;
 
 function labelFor(option: ModelOption): string {
   const recommended = option.recommended ? ' (recommended)' : '';
@@ -19,8 +20,20 @@ function labelFor(option: ModelOption): string {
 }
 
 export function ModelPicker({ options, selectedIndex, currentProvider, currentModel }: ModelPickerProps) {
+  if (options.length === 0) {
+    return (
+      <RetroBox title="MODEL PICKER" titleColor={COLORS.header1}>
+        <Text color={COLORS.textDim}>No models available from pi-ai.</Text>
+      </RetroBox>
+    );
+  }
+
+  const safeSelectedIndex = Number.isFinite(selectedIndex) ? Math.trunc(selectedIndex) : 0;
+  const normalizedSelected = ((safeSelectedIndex % options.length) + options.length) % options.length;
+  // Keep highlight movement intuitive: move down through visible rows first,
+  // then scroll once the cursor reaches the bottom of the visible window.
   const start = Math.max(0, Math.min(
-    selectedIndex - Math.floor(MAX_VISIBLE / 2),
+    normalizedSelected - (MAX_VISIBLE - 1),
     Math.max(options.length - MAX_VISIBLE, 0)
   ));
   const visible = options.slice(start, start + MAX_VISIBLE);
@@ -34,17 +47,18 @@ export function ModelPicker({ options, selectedIndex, currentProvider, currentMo
       <Box marginTop={1} flexDirection="column">
         {visible.map((opt, i) => {
           const absoluteIndex = start + i;
-          const selected = absoluteIndex === selectedIndex;
-          const color = selected ? COLORS.textPrimary : COLORS.textDim;
+          const selected = absoluteIndex === normalizedSelected;
+          const color = selected ? COLORS.header2 : COLORS.textDim;
+          const prefix = selected ? '>>' : '  ';
+          const rowText = `${prefix} ${labelFor(opt)}`.padEnd(CLEAR_PAD, ' ');
           return (
             <Text
               key={`${opt.provider}:${opt.model}`}
               color={color}
-              inverse={selected}
               bold={selected}
               wrap="truncate-end"
             >
-              {selected ? '>' : ' '} {labelFor(opt)}
+              {rowText}
             </Text>
           );
         })}

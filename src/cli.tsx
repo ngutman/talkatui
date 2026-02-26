@@ -5,6 +5,7 @@ import meow from 'meow';
 import { App } from './app.js';
 import { DEFAULT_PROVIDER, DEFAULT_MODEL } from './config/defaults.js';
 import type { ScopeFilter, SessionSource } from './types/session.js';
+import type { VoiceTier } from './core/voice-engine.js';
 
 const cli = meow(
   `
@@ -18,6 +19,7 @@ const cli = meow(
     --session          Watch specific session ID (repeatable)
     --source           Watch only "claude" or "codex" sessions
     --voice            Enable ElevenLabs voice commentary
+    --voice-tier       Voice preset tier: "paid" or "free" (default: paid)
     --voice-id         ElevenLabs voice ID
     -b, --batch        Commentary batch interval in seconds (default: 10)
     -v, --version      Show version
@@ -26,7 +28,7 @@ const cli = meow(
   Environment Variables
     ANTHROPIC_API_KEY      Needed for --provider anthropic
     OPENAI_API_KEY         Needed for --provider openai
-    GOOGLE_API_KEY         Needed for --provider google
+    GEMINI_API_KEY         Needed for --provider google
     ELEVENLABS_API_KEY     Required for --voice (ElevenLabs TTS)
 
   Keybindings
@@ -40,6 +42,7 @@ const cli = meow(
   Examples
     $ talkatui
     $ talkatui --provider openai --model gpt-4o-mini
+    $ talkatui --voice --voice-tier free
     $ talkatui --project babyshark
     $ ELEVENLABS_API_KEY=your_key talkatui --source claude --voice
 `,
@@ -52,6 +55,7 @@ const cli = meow(
       session: { type: 'string', isMultiple: true },
       source: { type: 'string' },
       voice: { type: 'boolean', default: false },
+      voiceTier: { type: 'string', default: 'paid' },
       voiceId: { type: 'string' },
       batch: { type: 'number', shortFlag: 'b', default: 10 },
     },
@@ -73,12 +77,14 @@ const batchSeconds = Number.isFinite(cli.flags.batch) && cli.flags.batch > 0
   ? cli.flags.batch
   : 10;
 const batchIntervalMs = Math.round(batchSeconds * 1000);
+const voiceTier: VoiceTier = cli.flags.voiceTier === 'free' ? 'free' : 'paid';
 
 render(
   <App
     provider={cli.flags.provider}
     model={cli.flags.model}
     voice={cli.flags.voice}
+    voiceTier={voiceTier}
     voiceId={cli.flags.voiceId}
     scopeFilter={scopeFilter}
     batchIntervalMs={batchIntervalMs}

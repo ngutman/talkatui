@@ -2,11 +2,15 @@ import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
 
 export interface VoiceEngineConfig {
   voiceId?: string;
+  voiceTier?: VoiceTier;
 }
 
-// Default to an explosive, passionate announcer voice (requires paid ElevenLabs plan)
-// Free-tier alternative: IKne3meq5aSn9XLyUdCD ("Charlie" - hyped, energetic)
-const DEFAULT_VOICE_ID = 'LG95yZDEHg6fCZdQjLqj';  // "Phil" - explosive, passionate announcer
+export type VoiceTier = 'paid' | 'free';
+
+// Default to an explosive, passionate announcer voice.
+// Phil is kept as default for the "magic" by design.
+const DEFAULT_PAID_VOICE_ID = 'LG95yZDEHg6fCZdQjLqj';     // "Phil"
+const DEFAULT_FREE_TIER_VOICE_ID = 'IKne3meq5aSn9XLyUdCD'; // "Charlie"
 
 /**
  * Speaks commentary text aloud using ElevenLabs TTS.
@@ -22,7 +26,7 @@ export class VoiceEngine {
   private _lastError: string | null = null;
 
   constructor(config?: VoiceEngineConfig) {
-    this.voiceId = config?.voiceId ?? DEFAULT_VOICE_ID;
+    this.voiceId = resolveVoiceId(config);
   }
 
   /**
@@ -131,4 +135,10 @@ export class VoiceEngine {
     this.disable();
     this.client = null;
   }
+}
+
+function resolveVoiceId(config?: VoiceEngineConfig): string {
+  if (config?.voiceId) return config.voiceId;
+  if (config?.voiceTier === 'free') return DEFAULT_FREE_TIER_VOICE_ID;
+  return DEFAULT_PAID_VOICE_ID;
 }

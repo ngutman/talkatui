@@ -18,17 +18,19 @@ import { getStartupHealthReport } from './core/startup-health.js';
 import { flattenModelCatalog, findModelOptionIndex } from './config/model-catalog.js';
 import type { SessionEvent } from './types/events.js';
 import type { ScopeFilter } from './types/session.js';
+import type { VoiceTier } from './core/voice-engine.js';
 
 export interface AppProps {
   provider: string;
   model: string;
   voice: boolean;
   voiceId?: string;
+  voiceTier?: VoiceTier;
   scopeFilter: ScopeFilter;
   batchIntervalMs: number;
 }
 
-export function App({ provider, model, voice, voiceId, scopeFilter, batchIntervalMs }: AppProps) {
+export function App({ provider, model, voice, voiceId, voiceTier, scopeFilter, batchIntervalMs }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   // Keep one row/column as a safety margin to avoid terminal auto-wrap
@@ -68,7 +70,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
 
   // Initialize voice engine
   useEffect(() => {
-    const engine = new VoiceEngine({ voiceId });
+    const engine = new VoiceEngine({ voiceId, voiceTier });
     const available = engine.init();
     voiceRef.current = engine;
     setVoiceAvailable(available);
@@ -82,7 +84,7 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
       engine.destroy();
       voiceRef.current = null;
     };
-  }, [voice, voiceId]);
+  }, [voice, voiceId, voiceTier]);
 
   const { lines: commentaryLines, isGenerating } = useCommentary({
     sessions,
@@ -121,16 +123,28 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
 
   useInput((input, key) => {
     if (modelPickerOpen) {
+      const optionCount = modelOptionsRef.current.length;
       if (key.escape) {
         setModelPickerOpen(false);
         return;
       }
+      if (input === 'm') {
+        setModelPickerOpen(false);
+        return;
+      }
+      if (optionCount === 0) {
+        return;
+      }
+      if (key.tab) {
+        setModelPickerIndex((prev) => (prev + 1) % optionCount);
+        return;
+      }
       if (key.upArrow || input === 'k') {
-        setModelPickerIndex((prev) => (prev - 1 + modelOptionsRef.current.length) % modelOptionsRef.current.length);
+        setModelPickerIndex((prev) => (prev - 1 + optionCount) % optionCount);
         return;
       }
       if (key.downArrow || input === 'j') {
-        setModelPickerIndex((prev) => (prev + 1) % modelOptionsRef.current.length);
+        setModelPickerIndex((prev) => (prev + 1) % optionCount);
         return;
       }
       if (key.return) {
@@ -149,8 +163,10 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
       exit();
     }
     if (input === 'm') {
-      setModelPickerIndex(findModelOptionIndex(modelOptionsRef.current, currentProvider, currentModel));
       setModelPickerOpen(true);
+      if (modelOptionsRef.current.length > 0) {
+        setModelPickerIndex(findModelOptionIndex(modelOptionsRef.current, currentProvider, currentModel));
+      }
     }
     if (input === 'p') {
       setPaused((prev) => !prev);
