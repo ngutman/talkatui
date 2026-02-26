@@ -12,7 +12,7 @@ const cli = meow(
     $ talkatui [options]
 
   Options
-    -p, --provider     LLM provider for commentary (default: anthropic)
+    -p, --provider     LLM provider for commentary: anthropic|openai|google|offline (default: anthropic)
     -m, --model        Model ID for commentary (default: claude-haiku-4-5-20251001)
     --project          Watch only sessions for this project name
     --session          Watch specific session ID (repeatable)
@@ -24,20 +24,22 @@ const cli = meow(
     -h, --help         Show help
 
   Environment Variables
-    ANTHROPIC_API_KEY      Required for Anthropic models (default provider)
-    OPENAI_API_KEY         Required if using --provider openai
-    GOOGLE_API_KEY         Required if using --provider google
+    ANTHROPIC_API_KEY      Needed for --provider anthropic
+    OPENAI_API_KEY         Needed for --provider openai
+    GOOGLE_API_KEY         Needed for --provider google
     ELEVENLABS_API_KEY     Required for --voice (ElevenLabs TTS)
 
   Keybindings
     q        Quit
+    m        Open model picker
     p        Pause/resume commentary
     v        Toggle voice (requires ELEVENLABS_API_KEY)
-    tab/↓    Next session
-    ↑        Previous session
+    tab/↓/j  Next session
+    ↑/k      Previous session
 
   Examples
     $ talkatui
+    $ talkatui --provider offline
     $ talkatui --provider openai --model gpt-4o-mini
     $ talkatui --project babyshark
     $ ELEVENLABS_API_KEY=your_key talkatui --source claude --voice

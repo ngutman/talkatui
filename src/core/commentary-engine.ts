@@ -50,6 +50,10 @@ export class CommentaryEngine {
     projectName: string,
     events: SessionEvent[],
   ): Promise<CommentaryResult> {
+    if (shouldUseOfflineCommentary(this.config.provider)) {
+      return generateOfflineCommentary(projectName, events);
+    }
+
     const userPrompt = buildUserPrompt(projectName, events, this.recentCommentary);
 
     try {
@@ -90,11 +94,7 @@ export class CommentaryEngine {
       const tone = inferTone(events, text);
       return { text, tone };
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      return {
-        text: `[Commentary engine hiccup: ${message.slice(0, 80)}]`,
-        tone: 'chill',
-      };
+      return generateOfflineCommentary(projectName, events);
     }
   }
 
@@ -104,6 +104,55 @@ export class CommentaryEngine {
     }
     return this.piAi;
   }
+}
+
+function shouldUseOfflineCommentary(provider: string): boolean {
+  const p = provider.trim().toLowerCase();
+  if (p === 'offline') return true;
+  if (p === 'anthropic') return !process.env['ANTHROPIC_API_KEY'];
+  if (p === 'openai') return !process.env['OPENAI_API_KEY'];
+  if (p === 'google') return !process.env['GOOGLE_API_KEY'];
+  return true;
+}
+
+function generateOfflineCommentary(projectName: string, events: SessionEvent[]): CommentaryResult {
+  const latest = events[events.length - 1];
+  if (!latest) {
+    const text = `${projectName} is live. The booth is watching for the next move.`;
+    return { text, tone: 'chill' };
+  }
+
+  let text: string;
+  switch (latest.kind) {
+    case 'tool_result_error':
+      text = `${projectName} hits turbulence: ${latest.tool || 'a tool'} just failed.`;
+      break;
+    case 'tool_call':
+      text = `${projectName} makes a move: ${latest.tool} on ${latest.target || 'target unknown'}.`;
+      break;
+    case 'bash_complete':
+      text = latest.exitCode === 0
+        ? `${projectName} lands the command clean: ${latest.command}.`
+        : `${projectName} takes a hit: command failed (${latest.exitCode}).`;
+      break;
+    case 'file_edited':
+      text = `${projectName} keeps iterating: edited ${latest.path}.`;
+      break;
+    case 'file_written':
+      text = `${projectName} ships fresh code to ${latest.path}.`;
+      break;
+    case 'turn_complete':
+      text = `${projectName} closes a turn in ${(latest.durationMs / 1000).toFixed(1)}s.`;
+      break;
+    case 'user_prompt':
+      text = `${projectName} gets new instructions: ${latest.summary}`;
+      break;
+    default:
+      text = `${projectName} is in motion. The next highlight is loading.`;
+      break;
+  }
+
+  return { text, tone: inferTone(events, text) };
 }
 
 function buildUserPrompt(

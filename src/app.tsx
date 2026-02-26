@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Box, useApp, useInput, useStdout } from 'ink';
 import { Header, CompactHeader } from './components/layout/Header.js';
 import { Footer } from './components/layout/Footer.js';
+import { ModelPicker } from './components/layout/ModelPicker.js';
+import { StartupHealthBar } from './components/layout/StartupHealthBar.js';
 import { SessionList } from './components/sessions/SessionList.js';
 import { SessionInsightsPanel } from './components/sessions/SessionInsights.js';
 import { CommentaryFeed } from './components/commentary/CommentaryFeed.js';
@@ -12,6 +14,8 @@ import { useCommentary } from './hooks/use-commentary.js';
 import { useSessionInsights } from './hooks/use-session-insights.js';
 import { useScores } from './hooks/use-scores.js';
 import { VoiceEngine } from './core/voice-engine.js';
+import { getStartupHealthReport } from './core/startup-health.js';
+import { flattenModelCatalog, findModelOptionIndex } from './config/model-catalog.js';
 import type { SessionEvent } from './types/events.js';
 import type { ScopeFilter } from './types/session.js';
 
@@ -37,12 +41,22 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   const [paused, setPaused] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
-  const [currentProvider] = useState(provider);
-  const [currentModel] = useState(model);
+  const [currentProvider, setCurrentProvider] = useState(provider);
+  const [currentModel, setCurrentModel] = useState(model);
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const modelOptionsRef = useRef(flattenModelCatalog());
+  const [modelPickerIndex, setModelPickerIndex] = useState(() =>
+    findModelOptionIndex(modelOptionsRef.current, provider, model)
+  );
 
   const { scores, handleEvent, handleTone } = useScores();
   const { insightsBySession, handleSessionEvent } = useSessionInsights();
   const selectedSession = sessions.find((s) => s.id === selectedId) ?? null;
+  const startupHealth = getStartupHealthReport({
+    provider: currentProvider,
+    voiceRequested: voice,
+    scopeFilter,
+  });
 
   const handleObservedEvent = React.useCallback((sessionId: string, event: SessionEvent, meta: { isSeed: boolean }) => {
     if (meta.isSeed) return;
@@ -106,9 +120,37 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   }, [commentaryLines, voiceEnabled, handleTone]);
 
   useInput((input, key) => {
+    if (modelPickerOpen) {
+      if (key.escape) {
+        setModelPickerOpen(false);
+        return;
+      }
+      if (key.upArrow || input === 'k') {
+        setModelPickerIndex((prev) => (prev - 1 + modelOptionsRef.current.length) % modelOptionsRef.current.length);
+        return;
+      }
+      if (key.downArrow || input === 'j') {
+        setModelPickerIndex((prev) => (prev + 1) % modelOptionsRef.current.length);
+        return;
+      }
+      if (key.return) {
+        const picked = modelOptionsRef.current[modelPickerIndex];
+        if (picked) {
+          setCurrentProvider(picked.provider);
+          setCurrentModel(picked.model);
+        }
+        setModelPickerOpen(false);
+        return;
+      }
+    }
+
     if (input === 'q') {
       voiceRef.current?.destroy();
       exit();
+    }
+    if (input === 'm') {
+      setModelPickerIndex(findModelOptionIndex(modelOptionsRef.current, currentProvider, currentModel));
+      setModelPickerOpen(true);
     }
     if (input === 'p') {
       setPaused((prev) => !prev);
@@ -120,10 +162,10 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
         setVoiceEnabled(nowEnabled);
       }
     }
-    if (key.tab || key.downArrow) {
+    if (key.tab || key.downArrow || input === 'j') {
       selectNext();
     }
-    if (key.upArrow) {
+    if (key.upArrow || input === 'k') {
       selectPrev();
     }
   });
@@ -132,11 +174,14 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   // The root container is clamped to terminal height so Ink never
   // scrolls past the viewport (which causes the "growing" artifact).
   const showScoreboard = rows >= 20;
+  const showHealth = startupHealth.issues.length > 0;
+  const pickerRows = modelPickerOpen ? 10 : 0;
   const headerRows = useCompact ? 3 : 7;
+  const healthRows = showHealth ? 3 : 0;
   const scoreboardRows = showScoreboard ? 4 : 0;
   const tickerRows = 3;
   const footerRows = 1;
-  const chromeRows = headerRows + scoreboardRows + tickerRows + footerRows;
+  const chromeRows = headerRows + healthRows + pickerRows + scoreboardRows + tickerRows + footerRows;
   const contentRows = Math.max(rows - chromeRows, 6);
   const maxCommentaryVisible = Math.max(Math.floor(contentRows / 3), 3);
   const showInsights = contentRows >= 14;
@@ -146,6 +191,17 @@ export function App({ provider, model, voice, voiceId, scopeFilter, batchInterva
   return (
     <Box flexDirection="column" width={columns} height={rows}>
       {useCompact ? <CompactHeader /> : <Header />}
+      {showHealth ? <StartupHealthBar report={startupHealth} /> : null}
+      {modelPickerOpen ? (
+        <Box height={pickerRows}>
+          <ModelPicker
+            options={modelOptionsRef.current}
+            selectedIndex={modelPickerIndex}
+            currentProvider={currentProvider}
+            currentModel={currentModel}
+          />
+        </Box>
+      ) : null}
 
       <Box flexDirection="row" height={contentRows}>
         <Box width="35%" flexDirection="column">

@@ -20,8 +20,9 @@ export function Footer({ provider, model, voiceEnabled, voiceAvailable, paused }
 
   const statusLine = [
     '[q] Quit',
-    '[tab/↓] Next',
-    '[↑] Prev',
+    '[m] Model',
+    '[tab/↓/j] Next',
+    '[↑/k] Prev',
     `[v] ${voiceLabel}`,
     `[p] ${paused ? 'Resume' : 'Pause'}`,
     `Model: ${provider}/${modelShort}`,

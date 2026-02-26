@@ -52,26 +52,24 @@ export function useSessions(scopeFilter: ScopeFilter): UseSessionsResult {
   }, [refresh]);
 
   const selectNext = useCallback(() => {
-    setSessions((current) => {
-      setSelectedId((prev) => {
-        const idx = current.findIndex((s) => s.id === prev);
-        const nextIdx = Math.min(idx + 1, current.length - 1);
-        return current[nextIdx]?.id ?? prev;
-      });
-      return current;
+    setSelectedId((prev) => {
+      if (sessions.length === 0) return prev;
+      const idx = sessions.findIndex((s) => s.id === prev);
+      const nextIdx = idx < 0 ? 0 : (idx + 1) % sessions.length;
+      return sessions[nextIdx]!.id;
     });
-  }, []);
+  }, [sessions]);
 
   const selectPrev = useCallback(() => {
-    setSessions((current) => {
-      setSelectedId((prev) => {
-        const idx = current.findIndex((s) => s.id === prev);
-        const prevIdx = Math.max(idx - 1, 0);
-        return current[prevIdx]?.id ?? prev;
-      });
-      return current;
+    setSelectedId((prev) => {
+      if (sessions.length === 0) return prev;
+      const idx = sessions.findIndex((s) => s.id === prev);
+      const prevIdx = idx < 0
+        ? 0
+        : (idx - 1 + sessions.length) % sessions.length;
+      return sessions[prevIdx]!.id;
     });
-  }, []);
+  }, [sessions]);
 
   const setSessionActivity = useCallback((sessionId: string, activity: string) => {
     setSessions((current) =>
