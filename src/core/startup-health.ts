@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { getEnvApiKey, getProviders } from '@mariozechner/pi-ai';
 import { CLAUDE_DIR, CODEX_DIR } from '../config/defaults.js';
 import type { ScopeFilter } from '../types/session.js';
 
@@ -31,39 +32,26 @@ function hasReadableDir(dirPath: string): boolean {
   }
 }
 
-function requiredApiKeyForProvider(provider: string): string | null {
-  switch (provider) {
-    case 'anthropic':
-      return 'ANTHROPIC_API_KEY';
-    case 'openai':
-      return 'OPENAI_API_KEY';
-    case 'google':
-      return 'GOOGLE_API_KEY';
-    case 'offline':
-      return null;
-    default:
-      return null;
-  }
-}
-
 export function getStartupHealthReport(input: StartupHealthInput): StartupHealthReport {
   const issues: StartupIssue[] = [];
   const provider = input.provider.trim().toLowerCase();
-  const providerKey = requiredApiKeyForProvider(provider);
+  const knownProviders = new Set(getProviders());
+  const providerIsKnown = knownProviders.has(provider as never);
 
-  if (provider !== 'offline' && providerKey === null) {
+  if (!providerIsKnown) {
     issues.push({
-      level: 'error',
-      message: `Unknown provider "${input.provider}".`,
-      fix: 'Use --provider anthropic|openai|google|offline.',
+      level: 'warning',
+      message: `Provider "${input.provider}" is not in pi-ai's known provider list.`,
+      fix: 'Use a provider from the model picker or a custom provider configured via pi-ai.',
     });
   }
 
-  if (providerKey && !process.env[providerKey]) {
+  const providerApiKey = getEnvApiKey(provider);
+  if (providerIsKnown && !providerApiKey) {
     issues.push({
       level: 'warning',
-      message: `${providerKey} is not set.`,
-      fix: `Set ${providerKey} or run with --provider offline for free mode.`,
+      message: `No API key detected in env for provider "${provider}".`,
+      fix: `Set the provider key (for example OPENAI_API_KEY) or authenticate via the provider's OAuth flow if supported.`,
     });
   }
 
@@ -109,4 +97,3 @@ export function getStartupHealthReport(input: StartupHealthInput): StartupHealth
     hasErrors: issues.some((i) => i.level === 'error'),
   };
 }
-

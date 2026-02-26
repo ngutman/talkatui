@@ -15,7 +15,7 @@ const MAX_VISIBLE = 7;
 
 function labelFor(option: ModelOption): string {
   const recommended = option.recommended ? ' (recommended)' : '';
-  return `[${option.provider}] ${option.model}${recommended}`;
+  return `[${option.provider}] ${option.label ?? option.model}${recommended}`;
 }
 
 export function ModelPicker({ options, selectedIndex, currentProvider, currentModel }: ModelPickerProps) {
@@ -46,4 +46,3 @@ export function ModelPicker({ options, selectedIndex, currentProvider, currentMo
     </RetroBox>
   );
 }
-

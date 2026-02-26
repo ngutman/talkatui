@@ -44,7 +44,7 @@ talkatui
 - `--provider anthropic` requires `ANTHROPIC_API_KEY`
 - `--provider openai` requires `OPENAI_API_KEY`
 - `--provider google` requires `GOOGLE_API_KEY`
-- `--provider offline` requires no key (free mode)
+- other `pi-ai` providers use their provider-specific auth (env key or OAuth)
 
 ### Voice key
 
@@ -68,29 +68,30 @@ Then reload:
 source ~/.zshrc
 ```
 
-## Free mode
+## Provider/model discovery (pi-ai)
 
-No paid API is required if you run offline commentary and disable voice:
+talkatui uses `@mariozechner/pi-ai` for provider/model resolution.
+
+- Open the in-app model picker with `m`
+- Browse across providers and model IDs known to pi-ai
+- Recommended low-cost models are tagged in the picker
+- You can also set provider/model directly via `--provider` and `--model`
+
+For provider inventory outside the app:
 
 ```bash
-talkatui --provider offline
+npx @mariozechner/pi-ai list
 ```
 
-You still get:
+## Running without paid keys
 
-- live session detection
-- event tailing
-- local rule-based commentary
-- hype/chaos/streak and insights panels
+If the selected provider cannot authenticate (missing key/OAuth), talkatui keeps running and falls back to local templated commentary instead of crashing. This keeps the UI and observability pipeline usable, but commentary quality is reduced compared to live LLM output.
 
 ## Common run commands
 
 ```bash
 # default provider/model (anthropic)
 talkatui
-
-# free mode
-talkatui --provider offline
 
 # watch only codex
 talkatui --source codex
@@ -101,7 +102,7 @@ talkatui --project talkatui
 # faster commentary bursts (every 5s)
 talkatui --batch 5
 
-# voice mode
+# voice mode (requires ELEVENLABS_API_KEY)
 talkatui --voice --provider anthropic
 ```
 

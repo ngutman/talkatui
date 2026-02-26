@@ -12,7 +12,7 @@ const cli = meow(
     $ talkatui [options]
 
   Options
-    -p, --provider     LLM provider for commentary: anthropic|openai|google|offline (default: anthropic)
+    -p, --provider     LLM provider for commentary (pi-ai provider ID, default: anthropic)
     -m, --model        Model ID for commentary (default: claude-haiku-4-5-20251001)
     --project          Watch only sessions for this project name
     --session          Watch specific session ID (repeatable)
@@ -39,7 +39,6 @@ const cli = meow(
 
   Examples
     $ talkatui
-    $ talkatui --provider offline
     $ talkatui --provider openai --model gpt-4o-mini
     $ talkatui --project babyshark
     $ ELEVENLABS_API_KEY=your_key talkatui --source claude --voice

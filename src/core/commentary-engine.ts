@@ -50,19 +50,19 @@ export class CommentaryEngine {
     projectName: string,
     events: SessionEvent[],
   ): Promise<CommentaryResult> {
-    if (shouldUseOfflineCommentary(this.config.provider)) {
-      return generateOfflineCommentary(projectName, events);
-    }
-
     const userPrompt = buildUserPrompt(projectName, events, this.recentCommentary);
 
     try {
       const piAi = await this.loadPiAi();
-      // Use type assertions since we accept arbitrary provider/model strings from CLI
-      const model = piAi.getModel(
-        this.config.provider as 'anthropic',
-        this.config.model as 'claude-haiku-4-5-20251001',
-      );
+      const providers = piAi.getProviders();
+      if (!providers.includes(this.config.provider as never)) {
+        throw new Error(`Unknown provider: ${this.config.provider}`);
+      }
+      const provider = this.config.provider as (typeof providers)[number];
+      const model = piAi.getModels(provider).find((m) => m.id === this.config.model);
+      if (!model) {
+        throw new Error(`Unknown model ${this.config.model} for provider ${this.config.provider}`);
+      }
 
       const response = await piAi.completeSimple(model, {
         systemPrompt: SYSTEM_PROMPT,
@@ -104,15 +104,6 @@ export class CommentaryEngine {
     }
     return this.piAi;
   }
-}
-
-function shouldUseOfflineCommentary(provider: string): boolean {
-  const p = provider.trim().toLowerCase();
-  if (p === 'offline') return true;
-  if (p === 'anthropic') return !process.env['ANTHROPIC_API_KEY'];
-  if (p === 'openai') return !process.env['OPENAI_API_KEY'];
-  if (p === 'google') return !process.env['GOOGLE_API_KEY'];
-  return true;
 }
 
 function generateOfflineCommentary(projectName: string, events: SessionEvent[]): CommentaryResult {
